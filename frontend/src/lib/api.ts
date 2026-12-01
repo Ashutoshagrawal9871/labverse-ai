@@ -156,6 +156,43 @@ export interface UniverseRun {
   createdAt: string;
 }
 
+export interface MeasurementGenerationAvailability {
+  available: boolean;
+  requiresExternalProcessingConsent: boolean;
+  message: string;
+}
+
+export interface MeasurementRunRequest {
+  observationCount: number;
+  confirmExternalProcessing: boolean;
+}
+
+export interface SyntheticMeasurementRunSummary {
+  id: string;
+  experimentRevision: number;
+  providerKey: string;
+  modelKey: string;
+  observationCount: number;
+  createdAt: string;
+}
+
+export interface SyntheticMeasurementRun {
+  id: string;
+  experimentId: string;
+  experimentRevision: number;
+  providerKey: string;
+  modelKey: string;
+  adapterVersion: string;
+  request: MeasurementRunRequest;
+  results: {
+    variables: ExperimentVariable[];
+    observations: string[][];
+  };
+  synthetic: true;
+  warning: string;
+  createdAt: string;
+}
+
 interface ApiError {
   message?: string;
 }
@@ -364,5 +401,40 @@ export function runUniverseSimulation(
   return requestJson(
     `/api/projects/${projectId}/experiments/${experimentId}/universe-runs`,
     { method: "POST", body: JSON.stringify({ parameters }) },
+  );
+}
+
+export function getMeasurementGenerationAvailability(
+  projectId: string,
+  experimentId: string,
+): Promise<MeasurementGenerationAvailability> {
+  return requestJson(
+    `/api/projects/${projectId}/experiments/${experimentId}/measurement-runs/availability`,
+  );
+}
+
+export function listSyntheticMeasurementRuns(
+  projectId: string,
+  experimentId: string,
+): Promise<SyntheticMeasurementRunSummary[]> {
+  return requestJson(`/api/projects/${projectId}/experiments/${experimentId}/measurement-runs`);
+}
+
+export function getSyntheticMeasurementRun(
+  projectId: string,
+  experimentId: string,
+  runId: string,
+): Promise<SyntheticMeasurementRun> {
+  return requestJson(`/api/projects/${projectId}/experiments/${experimentId}/measurement-runs/${runId}`);
+}
+
+export function generateSyntheticMeasurements(
+  projectId: string,
+  experimentId: string,
+  request: MeasurementRunRequest,
+): Promise<SyntheticMeasurementRun> {
+  return requestJson(
+    `/api/projects/${projectId}/experiments/${experimentId}/measurement-runs`,
+    { method: "POST", body: JSON.stringify(request) },
   );
 }

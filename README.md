@@ -1,6 +1,6 @@
 # LabVerse AI
 
-The foundation includes a public landing page, email/password accounts, optional Google and GitHub OAuth, and private profiles. The research workspace adds private projects and structured experiment plans with immutable revision history. Phase 3 adds a bounded, deterministic logistic population-growth model for Biology experiments. Phase 4 adds a bounded Three.js universe simulator connected to Physics experiments. AI-generated scientific results are not implemented.
+The foundation includes a public landing page, email/password accounts, optional Google and GitHub OAuth, and private profiles. The research workspace adds private projects and structured experiment plans with immutable revision history. Phase 3 adds a bounded, deterministic logistic population-growth model for Biology experiments. Phase 4 adds a bounded Three.js universe simulator connected to Physics experiments. Phase 5 adds a provider-neutral interface for synthetic measurements; no concrete AI provider is configured, so it does not generate results yet.
 
 ## Repository layout
 
@@ -43,7 +43,7 @@ Every experiment starts at revision 1. Saving an edit creates a new revision. Re
 
 The API is under `/api/projects`: `GET`/`POST /api/projects`, `GET`/`PUT /api/projects/{id}`, `POST /api/projects/{id}/archive`, and nested `/experiments` routes for listing, creating, editing, reading revision history, and restoring a revision. All write requests require the authenticated session and CSRF header returned by `/api/csrf`.
 
-Experiment plans and revisions are stored privately per account. No AI recommendations are generated.
+Experiment plans and revisions are stored privately per account. AI recommendations are not generated.
 
 ## Biology population-growth model
 
@@ -58,6 +58,14 @@ The model assumes a closed, well-mixed population with constant growth rate and 
 Physics experiments can run a deterministic Newtonian N-body model visualized in an interactive Three.js scene. Users edit and place 2–12 point masses by setting their initial position and velocity, then inspect the resulting trajectory with orbit/zoom controls, selectable objects, a play/pause and scrub timeline, object-position readouts, and time-series charts for distance and system energy. Each run is saved with its model version and exact Physics experiment revision; run history is private and can still be viewed when a project is archived.
 
 The model uses AU, years, and solar masses, so `G = 4π² AU³/(M☉·year²)`. It uses fixed-step velocity-Verlet integration and 0.01 AU gravitational softening. Positions are bounded to ±100 AU, velocities to ±50 AU/year, masses to 0.000001–100 solar masses, duration to 0.1–100 years, and timestep to 0.001–0.1 years; each run is capped at 2,000 intervals. A dynamical-timescale guard rejects steps that cannot resolve the closest interaction, and a numeric bound rejects divergent states. Rendering sizes are not physical scale. This is an educational point-mass model, not an astronomical prediction: it omits relativistic effects, physical radii/collisions, external forces, and effects outside the modeled bodies.
+
+## Synthetic measurement generation
+
+Phase 5 defines a provider-neutral `SyntheticMeasurementProvider` adapter contract. No concrete provider is included or configured, so the availability endpoint reports disabled and generation requests return `503 Service Unavailable`; the application never fabricates AI results. The experiment workspace shows this state and can display saved datasets created by a future adapter.
+
+An adapter receives the experiment title, immutable revision number, research question, hypothesis, methodology, variables, and requested row count. It must return exactly those variable columns and 1–100 observations, with bounded non-empty cell values. Accepted datasets are stored immutably with the source experiment revision and provider/model/adapter metadata. Every response and UI view labels the data synthetic and warns that it is not real evidence. An adapter that sends experiment details to an external service must declare that requirement; the UI and API require explicit per-run user consent before processing.
+
+The API is under `/api/projects/{projectId}/experiments/{experimentId}/measurement-runs`: `GET .../availability`, `POST` to generate, `GET` for owner-scoped history, and `GET /{runId}` for one saved dataset. Generation is available only for active projects. Adding a concrete provider still requires selecting its deployment, secrets/configuration, and data-processing terms; those choices are intentionally deferred.
 
 ## Authentication configuration
 

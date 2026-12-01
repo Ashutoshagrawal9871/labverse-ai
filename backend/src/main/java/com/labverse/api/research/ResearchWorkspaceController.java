@@ -21,16 +21,19 @@ public class ResearchWorkspaceController {
     private final ExperimentService experiments;
     private final PopulationGrowthService populationGrowth;
     private final UniverseSimulationService universeSimulations;
+    private final SyntheticMeasurementGenerationService syntheticMeasurements;
 
     public ResearchWorkspaceController(
             ResearchProjectService projects,
             ExperimentService experiments,
             PopulationGrowthService populationGrowth,
-            UniverseSimulationService universeSimulations) {
+            UniverseSimulationService universeSimulations,
+            SyntheticMeasurementGenerationService syntheticMeasurements) {
         this.projects = projects;
         this.experiments = experiments;
         this.populationGrowth = populationGrowth;
         this.universeSimulations = universeSimulations;
+        this.syntheticMeasurements = syntheticMeasurements;
     }
 
     @GetMapping("/projects")
@@ -170,5 +173,40 @@ public class ResearchWorkspaceController {
             @PathVariable UUID experimentId,
             @PathVariable UUID runId) {
         return universeSimulations.get(authentication, projectId, experimentId, runId);
+    }
+
+    @GetMapping("/projects/{projectId}/experiments/{experimentId}/measurement-runs/availability")
+    public MeasurementGenerationDtos.Availability syntheticMeasurementAvailability(
+            Authentication authentication,
+            @PathVariable UUID projectId,
+            @PathVariable UUID experimentId) {
+        return syntheticMeasurements.availability(authentication, projectId, experimentId);
+    }
+
+    @PostMapping("/projects/{projectId}/experiments/{experimentId}/measurement-runs")
+    @ResponseStatus(HttpStatus.CREATED)
+    public MeasurementGenerationDtos.Response generateSyntheticMeasurements(
+            Authentication authentication,
+            @PathVariable UUID projectId,
+            @PathVariable UUID experimentId,
+            @Valid @RequestBody MeasurementGenerationDtos.RunRequest request) {
+        return syntheticMeasurements.run(authentication, projectId, experimentId, request);
+    }
+
+    @GetMapping("/projects/{projectId}/experiments/{experimentId}/measurement-runs")
+    public List<MeasurementGenerationDtos.Summary> syntheticMeasurementHistory(
+            Authentication authentication,
+            @PathVariable UUID projectId,
+            @PathVariable UUID experimentId) {
+        return syntheticMeasurements.history(authentication, projectId, experimentId);
+    }
+
+    @GetMapping("/projects/{projectId}/experiments/{experimentId}/measurement-runs/{runId}")
+    public MeasurementGenerationDtos.Response getSyntheticMeasurementRun(
+            Authentication authentication,
+            @PathVariable UUID projectId,
+            @PathVariable UUID experimentId,
+            @PathVariable UUID runId) {
+        return syntheticMeasurements.get(authentication, projectId, experimentId, runId);
     }
 }

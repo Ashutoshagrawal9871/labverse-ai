@@ -19,6 +19,7 @@ import {
   VariableRole,
 } from "./lib/api";
 import BiologyPopulationGrowth from "./BiologyPopulationGrowth";
+import SyntheticMeasurements from "./SyntheticMeasurements";
 
 const UniverseSimulator = lazy(() => import("./UniverseSimulator"));
 
@@ -458,6 +459,13 @@ export default function ResearchWorkspace({ profile, onLogout, onProfileChange }
                 />
               </Suspense>
             )}
+            <SyntheticMeasurements
+              experimentId={selectedExperiment.id}
+              experimentRevision={selectedExperiment.currentRevision}
+              key={`${selectedExperiment.id}-synthetic-measurements`}
+              projectId={selectedProject.id}
+              readOnly={selectedProject.status === "ARCHIVED"}
+            />
           </div>
         ) : selectedProject ? (
           <div>
@@ -630,7 +638,8 @@ export default function ResearchWorkspace({ profile, onLogout, onProfileChange }
                   Your projects, {profile.displayName}.
                 </h1>
                 <p className="mt-3 max-w-xl text-sm leading-6 text-slate-600">
-                  Organize experiment plans and explore bounded scientific models. AI-generated research results are not implemented.
+                  Organize experiment plans and explore bounded scientific models. Synthetic measurement generation
+                  requires a configured provider adapter.
                 </p>
               </div>
               <button

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createProject,
+  generateSyntheticMeasurements,
   getProfile,
   initializeCsrf,
   register,
@@ -137,6 +138,29 @@ describe("account API", () => {
       method: "POST",
       credentials: "include",
       headers: expect.objectContaining({ "X-CSRF-TOKEN": "universe-token" }),
+    });
+  });
+
+  it("submits consent and row count to the synthetic measurement endpoint", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ token: "measurements-token", headerName: "X-CSRF-TOKEN" })))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ id: "measurement-run-id" }), { status: 201 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await initializeCsrf();
+
+    await generateSyntheticMeasurements("project-id", "experiment-id", {
+      observationCount: 12,
+      confirmExternalProcessing: true,
+    });
+
+    expect(fetchMock.mock.calls[1][0]).toBe(
+      "/api/projects/project-id/experiments/experiment-id/measurement-runs",
+    );
+    expect(fetchMock.mock.calls[1][1]).toMatchObject({
+      method: "POST",
+      credentials: "include",
+      headers: expect.objectContaining({ "X-CSRF-TOKEN": "measurements-token" }),
+      body: JSON.stringify({ observationCount: 12, confirmExternalProcessing: true }),
     });
   });
 });
