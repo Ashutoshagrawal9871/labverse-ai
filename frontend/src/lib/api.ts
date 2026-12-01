@@ -1,0 +1,100 @@
+export interface Profile {
+  email: string;
+  displayName: string;
+  bio: string;
+  createdAt: string;
+}
+
+export interface AuthProviders {
+  google: boolean;
+  github: boolean;
+}
+
+interface ApiError {
+  message?: string;
+}
+
+let csrfToken = "";
+let csrfHeader = "X-CSRF-TOKEN";
+
+export async function initializeCsrf(): Promise<void> {
+  const response = await fetch("/api/csrf", { credentials: "include" });
+  if (!response.ok) {
+    throw new Error("Couldn't initialize secure sign-in. Please reload and try again.");
+  }
+  const data = (await response.json()) as { token: string; headerName: string };
+  csrfToken = data.token;
+  csrfHeader = data.headerName;
+}
+
+export async function getProviders(): Promise<AuthProviders> {
+  const response = await fetch("/api/auth/providers");
+  if (!response.ok) throw new Error("Couldn't load sign-in options.");
+  return (await response.json()) as AuthProviders;
+}
+
+export async function getProfile(): Promise<Profile | null> {
+  const response = await fetch("/api/me", { credentials: "include" });
+  if (response.status === 401) return null;
+  if (!response.ok) throw new Error("Couldn't load your account.");
+  return (await response.json()) as Profile;
+}
+
+async function errorMessage(response: Response): Promise<string> {
+  const body = (await response.json().catch(() => ({}))) as ApiError;
+  return body.message ?? "Something went wrong. Please try again.";
+}
+
+export async function register(input: {
+  email: string;
+  displayName: string;
+  password: string;
+}): Promise<void> {
+  const response = await fetch("/api/auth/register", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json", [csrfHeader]: csrfToken },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) throw new Error(await errorMessage(response));
+}
+
+export async function login(email: string, password: string): Promise<void> {
+  const body = new URLSearchParams({ email, password });
+  const response = await fetch("/api/auth/login", {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      [csrfHeader]: csrfToken,
+    },
+    body,
+  });
+  if (!response.ok) throw new Error(await errorMessage(response));
+}
+
+export async function updateProfile(input: {
+  displayName: string;
+  bio: string;
+}): Promise<Profile> {
+  const response = await fetch("/api/me", {
+    method: "PUT",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      [csrfHeader]: csrfToken,
+    },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) throw new Error(await errorMessage(response));
+  return (await response.json()) as Profile;
+}
+
+export async function logout(): Promise<void> {
+  const response = await fetch("/api/auth/logout", {
+    method: "POST",
+    credentials: "include",
+    headers: { [csrfHeader]: csrfToken },
+  });
+  if (!response.ok) throw new Error(await errorMessage(response));
+}

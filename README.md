@@ -1,0 +1,55 @@
+# LabVerse AI
+
+Phase 1 establishes the application foundation: a public landing page, email/password accounts, optional Google and GitHub OAuth, and a private profile/dashboard. Experiment management and AI workflows are not part of this phase.
+
+## Repository layout
+
+This is a small monorepo so the independently deployable frontend and API can share one repository and one local setup:
+
+- `frontend/` — React, TypeScript, Vite, and Tailwind CSS.
+- `backend/` — Java 21, Spring Boot, Maven, PostgreSQL, and Flyway.
+
+The frontend development server proxies API and OAuth routes to the backend. In production, serve both behind one site origin (for example, route `/api`, `/oauth2`, and `/login` to the API); the API intentionally does not enable cross-origin credential sharing.
+
+## Prerequisites
+
+- Node.js 20+ and npm.
+- Java 21.
+- PostgreSQL 15+.
+- Maven 3.9+.
+
+## Local setup
+
+1. Create a PostgreSQL database and user (or adapt the connection settings below).
+2. Use `.env.example` as a reference and set the variables in the backend process environment; Spring Boot does not load `.env` files automatically. For PowerShell, for example:
+
+   ```powershell
+   $env:DATABASE_URL = "jdbc:postgresql://localhost:5432/labverse"
+   $env:DATABASE_USERNAME = "labverse"
+   $env:DATABASE_PASSWORD = "change-me"
+   ```
+
+3. Start the API from `backend/` with `mvn spring-boot:run`.
+4. In another terminal, run `npm install` and `npm run dev` from `frontend/`.
+5. Open `http://localhost:5173`.
+
+Flyway creates the schema on API startup. Hibernate validates the migrated schema and does not create or alter tables.
+
+## Authentication configuration
+
+Email/password registration and login work without third-party credentials. Passwords are BCrypt-hashed; authenticated state uses a server-side session cookie and state-changing requests require a CSRF token.
+
+OAuth is optional and is only exposed for providers with both client ID and secret configured:
+
+- **Google:** create an OAuth 2.0 web client and add `http://localhost:8080/login/oauth2/code/google` as an authorized redirect URI. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+- **GitHub:** create an OAuth app and set its callback URL to `http://localhost:8080/login/oauth2/code/github`. Set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`. The app requests `read:user` and `user:email`, and only accepts a verified primary email.
+
+Set `APP_FRONTEND_URL` to the frontend origin and `OAUTH_REDIRECT_BASE_URL` to the API origin in each environment. Use HTTPS and set `SESSION_COOKIE_SECURE=true` in production. Never commit real credentials.
+
+Email verification, password recovery, outbound email, account deletion, and production rate limiting are intentionally not represented as working features in Phase 1. Registration accepts an email address without verifying mailbox ownership; add a mail provider and verification/recovery flows before using the service with public accounts.
+
+## Checks
+
+From `frontend/`: `npm test` and `npm run build`.
+
+From `backend/`: `mvn test`.
