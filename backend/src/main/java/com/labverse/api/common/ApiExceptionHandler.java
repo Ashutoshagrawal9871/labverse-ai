@@ -9,6 +9,7 @@ import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -42,5 +43,13 @@ public class ApiExceptionHandler {
     ResponseEntity<Map<String, String>> concurrentUpdate() {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(Map.of("message", "This record changed in another request. Reload it and try again."));
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    ResponseEntity<Map<String, String>> requestFailure(ResponseStatusException exception) {
+        String message = exception.getReason() == null
+                ? "The request could not be completed."
+                : exception.getReason();
+        return ResponseEntity.status(exception.getStatusCode()).body(Map.of("message", message));
     }
 }

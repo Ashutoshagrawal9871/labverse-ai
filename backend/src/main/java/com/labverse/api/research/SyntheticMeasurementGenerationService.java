@@ -41,7 +41,7 @@ public class SyntheticMeasurementGenerationService {
             UUID experimentId) {
         projects.requireOwned(authentication, projectId);
         requireExperiment(projectId, experimentId);
-        if (providers.size() == 1) {
+        if (providers.size() == 1 && providers.get(0).isConfigured()) {
             return new MeasurementGenerationDtos.Availability(
                     true,
                     providers.get(0).requiresExternalProcessingConsent(),
@@ -49,7 +49,9 @@ public class SyntheticMeasurementGenerationService {
         }
         String message = providers.isEmpty()
                 ? "Synthetic measurement generation is unavailable until one provider adapter is installed."
-                : "Synthetic measurement generation is unavailable because multiple provider adapters are configured.";
+                : providers.size() > 1
+                        ? "Synthetic measurement generation is unavailable because multiple provider adapters are configured."
+                        : "Set GEMINI_API_KEY on the backend to enable synthetic measurement generation.";
         return new MeasurementGenerationDtos.Availability(false, false, message);
     }
 
@@ -128,7 +130,13 @@ public class SyntheticMeasurementGenerationService {
                     HttpStatus.SERVICE_UNAVAILABLE,
                     "Synthetic measurement generation requires exactly one configured provider adapter.");
         }
-        return providers.get(0);
+        SyntheticMeasurementProvider provider = providers.get(0);
+        if (!provider.isConfigured()) {
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "Set GEMINI_API_KEY on the backend to enable synthetic measurement generation.");
+        }
+        return provider;
     }
 
     private Experiment requireExperiment(UUID projectId, UUID experimentId) {

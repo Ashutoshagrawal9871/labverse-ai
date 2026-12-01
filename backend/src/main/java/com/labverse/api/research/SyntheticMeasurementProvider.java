@@ -3,6 +3,8 @@ package com.labverse.api.research;
 import java.util.List;
 
 public interface SyntheticMeasurementProvider {
+    boolean isConfigured();
+
     String providerKey();
 
     String modelKey();

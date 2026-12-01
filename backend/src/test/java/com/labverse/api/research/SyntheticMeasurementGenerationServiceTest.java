@@ -47,6 +47,18 @@ class SyntheticMeasurementGenerationServiceTest {
     }
 
     @Test
+    void reportsUnavailableWhenGeminiHasNoApiKey() {
+        SyntheticMeasurementProvider provider = mock(SyntheticMeasurementProvider.class);
+        when(experiments.findByIdAndProjectId(experimentId, projectId)).thenReturn(Optional.of(experiment));
+
+        MeasurementGenerationDtos.Availability result = service(List.of(provider)).availability(
+                authentication, projectId, experimentId);
+
+        assertFalse(result.available());
+        assertTrue(result.message().contains("GEMINI_API_KEY"));
+    }
+
+    @Test
     void refusesToGenerateInsteadOfReturningFakeResultsWithoutAProvider() {
         when(projects.requireActive(authentication, projectId)).thenReturn(mock(ResearchProject.class));
         when(experiments.findByIdAndProjectId(experimentId, projectId)).thenReturn(Optional.of(experiment));
@@ -87,6 +99,7 @@ class SyntheticMeasurementGenerationServiceTest {
         when(experiment.getTitle()).thenReturn("Temperature response");
         when(experiment.getCurrentRevision()).thenReturn(7);
         when(experiment.getSpecification()).thenReturn(specification);
+        when(provider.isConfigured()).thenReturn(true);
         when(provider.providerKey()).thenReturn("provider-neutral-test");
         when(provider.modelKey()).thenReturn("test-model");
         when(provider.adapterVersion()).thenReturn("1");
@@ -122,6 +135,7 @@ class SyntheticMeasurementGenerationServiceTest {
         when(projects.requireActive(authentication, projectId)).thenReturn(mock(ResearchProject.class));
         when(experiments.findByIdAndProjectId(experimentId, projectId)).thenReturn(Optional.of(experiment));
         when(experiment.getSpecification()).thenReturn(specification);
+        when(provider.isConfigured()).thenReturn(true);
         when(provider.requiresExternalProcessingConsent()).thenReturn(true);
 
         ResponseStatusException exception = assertThrows(
@@ -141,6 +155,7 @@ class SyntheticMeasurementGenerationServiceTest {
         when(experiment.getTitle()).thenReturn("Temperature response");
         when(experiment.getCurrentRevision()).thenReturn(7);
         when(experiment.getSpecification()).thenReturn(specification);
+        when(provider.isConfigured()).thenReturn(true);
         when(provider.providerKey()).thenReturn("provider-neutral-test");
         when(provider.modelKey()).thenReturn("test-model");
         when(provider.adapterVersion()).thenReturn("1");

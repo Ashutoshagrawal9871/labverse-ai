@@ -1,6 +1,6 @@
 # LabVerse AI
 
-The foundation includes a public landing page, email/password accounts, optional Google and GitHub OAuth, and private profiles. The research workspace adds private projects and structured experiment plans with immutable revision history. Phase 3 adds a bounded, deterministic logistic population-growth model for Biology experiments. Phase 4 adds a bounded Three.js universe simulator connected to Physics experiments. Phase 5 adds a provider-neutral interface for synthetic measurements; no concrete AI provider is configured, so it does not generate results yet.
+The foundation includes a public landing page, email/password accounts, optional Google and GitHub OAuth, and private profiles. The research workspace adds private projects and structured experiment plans with immutable revision history. Phase 3 adds a bounded, deterministic logistic population-growth model for Biology experiments. Phase 4 adds a bounded Three.js universe simulator connected to Physics experiments. Phase 5 adds an optional Google Gemini adapter for clearly labeled synthetic measurement datasets.
 
 ## Repository layout
 
@@ -61,11 +61,11 @@ The model uses AU, years, and solar masses, so `G = 4π² AU³/(M☉·year²)`. 
 
 ## Synthetic measurement generation
 
-Phase 5 defines a provider-neutral `SyntheticMeasurementProvider` adapter contract. No concrete provider is included or configured, so the availability endpoint reports disabled and generation requests return `503 Service Unavailable`; the application never fabricates AI results. The experiment workspace shows this state and can display saved datasets created by a future adapter.
+Phase 5 provides the provider-neutral `SyntheticMeasurementProvider` contract and a Google Gemini implementation using the `generateContent` REST API with structured JSON output. Set `GEMINI_API_KEY` in the backend process environment to enable it; without a key, generation remains disabled and the API returns `503 Service Unavailable`. `GEMINI_MODEL` optionally overrides the default `gemini-3.8-flash` model. Create/manage a key with Gemini API access in [Google AI Studio](https://aistudio.google.com/apikey); never commit a real key. For local PowerShell, set `$env:GEMINI_API_KEY = "..."` before starting the API.
 
-An adapter receives the experiment title, immutable revision number, research question, hypothesis, methodology, variables, and requested row count. It must return exactly those variable columns and 1–100 observations, with bounded non-empty cell values. Accepted datasets are stored immutably with the source experiment revision and provider/model/adapter metadata. Every response and UI view labels the data synthetic and warns that it is not real evidence. An adapter that sends experiment details to an external service must declare that requirement; the UI and API require explicit per-run user consent before processing.
+Before generation, the user must explicitly consent to sending the experiment title, revision, research question, hypothesis, methodology, domain, and variables to Google. The request asks for synthetic data only and requests that Gemini not store the request. Output must match the experiment variables and requested 1–100 rows; invalid, incomplete, or oversized output is rejected. Accepted datasets are stored immutably with the source experiment revision and provider/model/adapter metadata. Every response and UI view labels the values synthetic and warns they are not real observations or scientific evidence.
 
-The API is under `/api/projects/{projectId}/experiments/{experimentId}/measurement-runs`: `GET .../availability`, `POST` to generate, `GET` for owner-scoped history, and `GET /{runId}` for one saved dataset. Generation is available only for active projects. Adding a concrete provider still requires selecting its deployment, secrets/configuration, and data-processing terms; those choices are intentionally deferred.
+The API is under `/api/projects/{projectId}/experiments/{experimentId}/measurement-runs`: `GET .../availability`, `POST` to generate, `GET` for owner-scoped history, and `GET /{runId}` for one saved dataset. Generation is available only for active projects.
 
 ## Authentication configuration
 

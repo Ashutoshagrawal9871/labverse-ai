@@ -35,3 +35,6 @@ app:
     github:
       client-id: ${GITHUB_CLIENT_ID:}
       client-secret: ${GITHUB_CLIENT_SECRET:}
+gemini:
+  api:
+    model: ${GEMINI_MODEL:gemini-3.8-flash}
