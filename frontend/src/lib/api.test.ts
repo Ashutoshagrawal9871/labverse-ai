@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createProject, getProfile, initializeCsrf, register, runPopulationGrowth } from "./api";
+import {
+  createProject,
+  getProfile,
+  initializeCsrf,
+  register,
+  runPopulationGrowth,
+  runUniverseSimulation,
+} from "./api";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -86,6 +93,50 @@ describe("account API", () => {
           timeStepDays: 1,
         },
       }),
+    });
+  });
+
+  it("submits universe initial conditions to the connected physics experiment", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ token: "universe-token", headerName: "X-CSRF-TOKEN" })))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ id: "universe-run-id" }), { status: 201 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await initializeCsrf();
+
+    await runUniverseSimulation("project-id", "physics-experiment-id", {
+      bodies: [
+        {
+          name: "Primary",
+          massSolar: 1,
+          positionXAu: 0,
+          positionYAu: 0,
+          positionZAu: 0,
+          velocityXAuPerYear: 0,
+          velocityYAuPerYear: 0,
+          velocityZAuPerYear: 0,
+        },
+        {
+          name: "Orbiting body",
+          massSolar: 0.000003,
+          positionXAu: 1,
+          positionYAu: 0,
+          positionZAu: 0,
+          velocityXAuPerYear: 0,
+          velocityYAuPerYear: 6.283185307179586,
+          velocityZAuPerYear: 0,
+        },
+      ],
+      durationYears: 1,
+      timeStepYears: 0.001,
+    });
+
+    expect(fetchMock.mock.calls[1][0]).toBe(
+      "/api/projects/project-id/experiments/physics-experiment-id/universe-runs",
+    );
+    expect(fetchMock.mock.calls[1][1]).toMatchObject({
+      method: "POST",
+      credentials: "include",
+      headers: expect.objectContaining({ "X-CSRF-TOKEN": "universe-token" }),
     });
   });
 });

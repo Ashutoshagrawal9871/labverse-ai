@@ -20,14 +20,17 @@ public class ResearchWorkspaceController {
     private final ResearchProjectService projects;
     private final ExperimentService experiments;
     private final PopulationGrowthService populationGrowth;
+    private final UniverseSimulationService universeSimulations;
 
     public ResearchWorkspaceController(
             ResearchProjectService projects,
             ExperimentService experiments,
-            PopulationGrowthService populationGrowth) {
+            PopulationGrowthService populationGrowth,
+            UniverseSimulationService universeSimulations) {
         this.projects = projects;
         this.experiments = experiments;
         this.populationGrowth = populationGrowth;
+        this.universeSimulations = universeSimulations;
     }
 
     @GetMapping("/projects")
@@ -140,5 +143,32 @@ public class ResearchWorkspaceController {
             @PathVariable UUID experimentId,
             @PathVariable UUID runId) {
         return populationGrowth.get(authentication, projectId, experimentId, runId);
+    }
+
+    @PostMapping("/projects/{projectId}/experiments/{experimentId}/universe-runs")
+    @ResponseStatus(HttpStatus.CREATED)
+    public UniverseRunDtos.Response runUniverseSimulation(
+            Authentication authentication,
+            @PathVariable UUID projectId,
+            @PathVariable UUID experimentId,
+            @RequestBody UniverseRunDtos.RunRequest request) {
+        return universeSimulations.run(authentication, projectId, experimentId, request);
+    }
+
+    @GetMapping("/projects/{projectId}/experiments/{experimentId}/universe-runs")
+    public List<UniverseRunDtos.Summary> universeSimulationHistory(
+            Authentication authentication,
+            @PathVariable UUID projectId,
+            @PathVariable UUID experimentId) {
+        return universeSimulations.history(authentication, projectId, experimentId);
+    }
+
+    @GetMapping("/projects/{projectId}/experiments/{experimentId}/universe-runs/{runId}")
+    public UniverseRunDtos.Response getUniverseSimulation(
+            Authentication authentication,
+            @PathVariable UUID projectId,
+            @PathVariable UUID experimentId,
+            @PathVariable UUID runId) {
+        return universeSimulations.get(authentication, projectId, experimentId, runId);
     }
 }

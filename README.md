@@ -1,6 +1,6 @@
 # LabVerse AI
 
-The foundation includes a public landing page, email/password accounts, optional Google and GitHub OAuth, and private profiles. The research workspace adds private projects and structured experiment plans with immutable revision history. Phase 3 adds a bounded, deterministic logistic population-growth model for Biology experiments. AI-generated scientific results are not implemented.
+The foundation includes a public landing page, email/password accounts, optional Google and GitHub OAuth, and private profiles. The research workspace adds private projects and structured experiment plans with immutable revision history. Phase 3 adds a bounded, deterministic logistic population-growth model for Biology experiments. Phase 4 adds a bounded Three.js universe simulator connected to Physics experiments. AI-generated scientific results are not implemented.
 
 ## Repository layout
 
@@ -52,6 +52,12 @@ Biology experiments can run a deterministic, single-population logistic growth m
 Each immutable saved run records its parameters, model key/version, results, and the experiment revision used to create it. Run creation is limited to active Biology experiments; owner-scoped history and results remain readable for archived projects. The API is under `/api/projects/{projectId}/experiments/{experimentId}/population-growth-runs`.
 
 The model assumes a closed, well-mixed population with constant growth rate and carrying capacity. It has no age or spatial structure and excludes migration, predation, species interactions, environmental variation, and stochastic effects. Population values are continuous deterministic abundances rather than integer counts. Inputs are bounded (initial population 1–1,000,000,000; carrying capacity 1–1,000,000,000,000 and greater than initial population; growth rate 0–2 per day; duration 0.1–3,650 days; timestep 0.1–30 days), and each run is limited to 5,000 time intervals.
+
+## 3D universe simulator
+
+Physics experiments can run a deterministic Newtonian N-body model visualized in an interactive Three.js scene. Users edit and place 2–12 point masses by setting their initial position and velocity, then inspect the resulting trajectory with orbit/zoom controls, selectable objects, a play/pause and scrub timeline, object-position readouts, and time-series charts for distance and system energy. Each run is saved with its model version and exact Physics experiment revision; run history is private and can still be viewed when a project is archived.
+
+The model uses AU, years, and solar masses, so `G = 4π² AU³/(M☉·year²)`. It uses fixed-step velocity-Verlet integration and 0.01 AU gravitational softening. Positions are bounded to ±100 AU, velocities to ±50 AU/year, masses to 0.000001–100 solar masses, duration to 0.1–100 years, and timestep to 0.001–0.1 years; each run is capped at 2,000 intervals. A dynamical-timescale guard rejects steps that cannot resolve the closest interaction, and a numeric bound rejects divergent states. Rendering sizes are not physical scale. This is an educational point-mass model, not an astronomical prediction: it omits relativistic effects, physical radii/collisions, external forces, and effects outside the modeled bodies.
 
 ## Authentication configuration
 

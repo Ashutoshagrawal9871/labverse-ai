@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, lazy, Suspense, useEffect, useState } from "react";
 import {
   archiveProject,
   createExperiment,
@@ -19,6 +19,8 @@ import {
   VariableRole,
 } from "./lib/api";
 import BiologyPopulationGrowth from "./BiologyPopulationGrowth";
+
+const UniverseSimulator = lazy(() => import("./UniverseSimulator"));
 
 type Props = {
   profile: Profile;
@@ -445,6 +447,17 @@ export default function ResearchWorkspace({ profile, onLogout, onProfileChange }
                 readOnly={selectedProject.status === "ARCHIVED"}
               />
             )}
+            {selectedExperiment.specification.domain === "PHYSICS" && (
+              <Suspense fallback={<p className="mt-8 rounded-2xl bg-white p-6 text-sm text-slate-500">Loading 3D universe tools…</p>}>
+                <UniverseSimulator
+                  experimentId={selectedExperiment.id}
+                  experimentRevision={selectedExperiment.currentRevision}
+                  key={selectedExperiment.id}
+                  projectId={selectedProject.id}
+                  readOnly={selectedProject.status === "ARCHIVED"}
+                />
+              </Suspense>
+            )}
           </div>
         ) : selectedProject ? (
           <div>
@@ -507,7 +520,7 @@ export default function ResearchWorkspace({ profile, onLogout, onProfileChange }
                     <div>
                       <h2 className="text-lg font-semibold text-ink">Experiments</h2>
                       <p className="mt-1 text-sm text-slate-500">
-                        Structured plans and revision history. No simulations are run in this phase.
+                        Biology population models and Physics universe simulations can be linked to experiment plans.
                       </p>
                     </div>
                     {selectedProject.status === "ACTIVE" && (
@@ -617,7 +630,7 @@ export default function ResearchWorkspace({ profile, onLogout, onProfileChange }
                   Your projects, {profile.displayName}.
                 </h1>
                 <p className="mt-3 max-w-xl text-sm leading-6 text-slate-600">
-                  Organize research questions and experiment plans. Numerical simulations and AI-generated results are not part of this phase.
+                  Organize experiment plans and explore bounded scientific models. AI-generated research results are not implemented.
                 </p>
               </div>
               <button

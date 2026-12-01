@@ -99,6 +99,63 @@ export interface PopulationGrowthRun {
   createdAt: string;
 }
 
+export interface UniverseBody {
+  name: string;
+  massSolar: number;
+  positionXAu: number;
+  positionYAu: number;
+  positionZAu: number;
+  velocityXAuPerYear: number;
+  velocityYAuPerYear: number;
+  velocityZAuPerYear: number;
+}
+
+export interface UniverseParameters {
+  bodies: UniverseBody[];
+  durationYears: number;
+  timeStepYears: number;
+}
+
+export interface UniversePosition {
+  xAu: number;
+  yAu: number;
+  zAu: number;
+}
+
+export interface UniverseSample {
+  timeYears: number;
+  positions: UniversePosition[];
+  kineticEnergy: number;
+  potentialEnergy: number;
+  totalEnergy: number;
+}
+
+export interface UniverseRunSummary {
+  id: string;
+  experimentRevision: number;
+  modelKey: string;
+  modelVersion: string;
+  objectCount: number;
+  durationYears: number;
+  initialTotalEnergy: number;
+  finalTotalEnergy: number;
+  createdAt: string;
+}
+
+export interface UniverseRun {
+  id: string;
+  experimentId: string;
+  experimentRevision: number;
+  modelKey: string;
+  modelVersion: string;
+  parameters: UniverseParameters;
+  results: {
+    durationYears: number;
+    samples: UniverseSample[];
+  };
+  createdAt: string;
+}
+
 interface ApiError {
   message?: string;
 }
@@ -287,6 +344,25 @@ export function runPopulationGrowth(
 ): Promise<PopulationGrowthRun> {
   return requestJson(
     `/api/projects/${projectId}/experiments/${experimentId}/population-growth-runs`,
+    { method: "POST", body: JSON.stringify({ parameters }) },
+  );
+}
+
+export function listUniverseRuns(projectId: string, experimentId: string): Promise<UniverseRunSummary[]> {
+  return requestJson(`/api/projects/${projectId}/experiments/${experimentId}/universe-runs`);
+}
+
+export function getUniverseRun(projectId: string, experimentId: string, runId: string): Promise<UniverseRun> {
+  return requestJson(`/api/projects/${projectId}/experiments/${experimentId}/universe-runs/${runId}`);
+}
+
+export function runUniverseSimulation(
+  projectId: string,
+  experimentId: string,
+  parameters: UniverseParameters,
+): Promise<UniverseRun> {
+  return requestJson(
+    `/api/projects/${projectId}/experiments/${experimentId}/universe-runs`,
     { method: "POST", body: JSON.stringify({ parameters }) },
   );
 }
