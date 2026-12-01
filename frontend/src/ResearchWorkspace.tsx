@@ -18,6 +18,7 @@ import {
   updateProject,
   VariableRole,
 } from "./lib/api";
+import BiologyPopulationGrowth from "./BiologyPopulationGrowth";
 
 type Props = {
   profile: Profile;
@@ -435,6 +436,15 @@ export default function ResearchWorkspace({ profile, onLogout, onProfileChange }
                 selectedRevision={selectedExperiment.currentRevision}
               />
             </div>
+            {selectedExperiment.specification.domain === "BIOLOGY" && (
+              <BiologyPopulationGrowth
+                experimentId={selectedExperiment.id}
+                experimentRevision={selectedExperiment.currentRevision}
+                key={selectedExperiment.id}
+                projectId={selectedProject.id}
+                readOnly={selectedProject.status === "ARCHIVED"}
+              />
+            )}
           </div>
         ) : selectedProject ? (
           <div>

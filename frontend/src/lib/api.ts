@@ -55,6 +55,50 @@ export interface ExperimentRevision {
   createdAt: string;
 }
 
+export interface PopulationGrowthParameters {
+  initialPopulation: number;
+  carryingCapacity: number;
+  intrinsicGrowthRatePerDay: number;
+  durationDays: number;
+  timeStepDays: number;
+}
+
+export interface PopulationGrowthSample {
+  timeDays: number;
+  population: number;
+  growthRateIndividualsPerDay: number;
+}
+
+export interface PopulationGrowthRunSummary {
+  id: string;
+  experimentRevision: number;
+  modelKey: string;
+  modelVersion: string;
+  durationDays: number;
+  initialPopulation: number;
+  finalPopulation: number;
+  percentChange: number;
+  createdAt: string;
+}
+
+export interface PopulationGrowthRun {
+  id: string;
+  experimentId: string;
+  experimentRevision: number;
+  modelKey: string;
+  modelVersion: string;
+  parameters: PopulationGrowthParameters;
+  results: {
+    durationDays: number;
+    initialPopulation: number;
+    finalPopulation: number;
+    percentChange: number;
+    finalGrowthRateIndividualsPerDay: number;
+    samples: PopulationGrowthSample[];
+  };
+  createdAt: string;
+}
+
 interface ApiError {
   message?: string;
 }
@@ -216,5 +260,33 @@ export function restoreExperimentRevision(
   return requestJson(
     `/api/projects/${projectId}/experiments/${experimentId}/revisions/${revisionNumber}/restore`,
     { method: "POST" },
+  );
+}
+
+export function listPopulationGrowthRuns(
+  projectId: string,
+  experimentId: string,
+): Promise<PopulationGrowthRunSummary[]> {
+  return requestJson(`/api/projects/${projectId}/experiments/${experimentId}/population-growth-runs`);
+}
+
+export function getPopulationGrowthRun(
+  projectId: string,
+  experimentId: string,
+  runId: string,
+): Promise<PopulationGrowthRun> {
+  return requestJson(
+    `/api/projects/${projectId}/experiments/${experimentId}/population-growth-runs/${runId}`,
+  );
+}
+
+export function runPopulationGrowth(
+  projectId: string,
+  experimentId: string,
+  parameters: PopulationGrowthParameters,
+): Promise<PopulationGrowthRun> {
+  return requestJson(
+    `/api/projects/${projectId}/experiments/${experimentId}/population-growth-runs`,
+    { method: "POST", body: JSON.stringify({ parameters }) },
   );
 }

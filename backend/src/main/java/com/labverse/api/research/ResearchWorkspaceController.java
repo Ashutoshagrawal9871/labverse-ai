@@ -19,12 +19,15 @@ import org.springframework.web.bind.annotation.RestController;
 public class ResearchWorkspaceController {
     private final ResearchProjectService projects;
     private final ExperimentService experiments;
+    private final PopulationGrowthService populationGrowth;
 
     public ResearchWorkspaceController(
             ResearchProjectService projects,
-            ExperimentService experiments) {
+            ExperimentService experiments,
+            PopulationGrowthService populationGrowth) {
         this.projects = projects;
         this.experiments = experiments;
+        this.populationGrowth = populationGrowth;
     }
 
     @GetMapping("/projects")
@@ -110,5 +113,32 @@ public class ResearchWorkspaceController {
             @PathVariable UUID experimentId,
             @PathVariable int revisionNumber) {
         return experiments.restore(authentication, projectId, experimentId, revisionNumber);
+    }
+
+    @PostMapping("/projects/{projectId}/experiments/{experimentId}/population-growth-runs")
+    @ResponseStatus(HttpStatus.CREATED)
+    public PopulationGrowthDtos.Response runPopulationGrowth(
+            Authentication authentication,
+            @PathVariable UUID projectId,
+            @PathVariable UUID experimentId,
+            @RequestBody PopulationGrowthDtos.RunRequest request) {
+        return populationGrowth.run(authentication, projectId, experimentId, request);
+    }
+
+    @GetMapping("/projects/{projectId}/experiments/{experimentId}/population-growth-runs")
+    public List<PopulationGrowthDtos.Summary> populationGrowthHistory(
+            Authentication authentication,
+            @PathVariable UUID projectId,
+            @PathVariable UUID experimentId) {
+        return populationGrowth.history(authentication, projectId, experimentId);
+    }
+
+    @GetMapping("/projects/{projectId}/experiments/{experimentId}/population-growth-runs/{runId}")
+    public PopulationGrowthDtos.Response getPopulationGrowthRun(
+            Authentication authentication,
+            @PathVariable UUID projectId,
+            @PathVariable UUID experimentId,
+            @PathVariable UUID runId) {
+        return populationGrowth.get(authentication, projectId, experimentId, runId);
     }
 }

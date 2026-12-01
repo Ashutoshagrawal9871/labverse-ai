@@ -1,6 +1,6 @@
 # LabVerse AI
 
-The foundation includes a public landing page, email/password accounts, optional Google and GitHub OAuth, and private profiles. The research workspace adds private projects and structured experiment plans with immutable revision history. Scientific simulation and AI-generated results are not implemented.
+The foundation includes a public landing page, email/password accounts, optional Google and GitHub OAuth, and private profiles. The research workspace adds private projects and structured experiment plans with immutable revision history. Phase 3 adds a bounded, deterministic logistic population-growth model for Biology experiments. AI-generated scientific results are not implemented.
 
 ## Repository layout
 
@@ -43,7 +43,15 @@ Every experiment starts at revision 1. Saving an edit creates a new revision. Re
 
 The API is under `/api/projects`: `GET`/`POST /api/projects`, `GET`/`PUT /api/projects/{id}`, `POST /api/projects/{id}/archive`, and nested `/experiments` routes for listing, creating, editing, reading revision history, and restoring a revision. All write requests require the authenticated session and CSRF header returned by `/api/csrf`.
 
-These are saved research plans only. No scientific engine runs, measurements are produced, or AI recommendations are generated in this phase.
+Experiment plans and revisions are stored privately per account. No AI recommendations are generated.
+
+## Biology population-growth model
+
+Biology experiments can run a deterministic, single-population logistic growth model: `dN/dt = rN(1 − N/K)`, where `N` is population abundance, `r` is the intrinsic growth rate per day, and `K` is carrying capacity. The model evaluates the closed-form trajectory at the requested time intervals and returns population and instantaneous-growth-rate samples. These are calculated values, not measurements or species-specific predictions.
+
+Each immutable saved run records its parameters, model key/version, results, and the experiment revision used to create it. Run creation is limited to active Biology experiments; owner-scoped history and results remain readable for archived projects. The API is under `/api/projects/{projectId}/experiments/{experimentId}/population-growth-runs`.
+
+The model assumes a closed, well-mixed population with constant growth rate and carrying capacity. It has no age or spatial structure and excludes migration, predation, species interactions, environmental variation, and stochastic effects. Population values are continuous deterministic abundances rather than integer counts. Inputs are bounded (initial population 1–1,000,000,000; carrying capacity 1–1,000,000,000,000 and greater than initial population; growth rate 0–2 per day; duration 0.1–3,650 days; timestep 0.1–30 days), and each run is limited to 5,000 time intervals.
 
 ## Authentication configuration
 

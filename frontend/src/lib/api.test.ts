@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createProject, getProfile, initializeCsrf, register } from "./api";
+import { createProject, getProfile, initializeCsrf, register, runPopulationGrowth } from "./api";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -52,6 +52,40 @@ describe("account API", () => {
       credentials: "include",
       headers: expect.objectContaining({ "X-CSRF-TOKEN": "workspace-token" }),
       body: JSON.stringify({ title: "Climate study", description: "" }),
+    });
+  });
+
+  it("submits population-growth parameters to the authenticated biology endpoint", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ token: "growth-token", headerName: "X-CSRF-TOKEN" })))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ id: "run-id" }), { status: 201 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await initializeCsrf();
+
+    await runPopulationGrowth("project-id", "experiment-id", {
+      initialPopulation: 100,
+      carryingCapacity: 1000,
+      intrinsicGrowthRatePerDay: 0.2,
+      durationDays: 60,
+      timeStepDays: 1,
+    });
+
+    expect(fetchMock.mock.calls[1][0]).toBe(
+      "/api/projects/project-id/experiments/experiment-id/population-growth-runs",
+    );
+    expect(fetchMock.mock.calls[1][1]).toMatchObject({
+      method: "POST",
+      credentials: "include",
+      headers: expect.objectContaining({ "X-CSRF-TOKEN": "growth-token" }),
+      body: JSON.stringify({
+        parameters: {
+          initialPopulation: 100,
+          carryingCapacity: 1000,
+          intrinsicGrowthRatePerDay: 0.2,
+          durationDays: 60,
+          timeStepDays: 1,
+        },
+      }),
     });
   });
 });
