@@ -8,8 +8,8 @@ import {
   logout,
   Profile,
   register,
-  updateProfile,
 } from "./lib/api";
+import ResearchWorkspace from "./ResearchWorkspace";
 
 type AuthMode = "login" | "register";
 
@@ -71,27 +71,6 @@ function App() {
     }
   }
 
-  async function handleSaveProfile(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!profile) return;
-    setError("");
-    setNotice("");
-    setBusy(true);
-    const form = new FormData(event.currentTarget);
-    try {
-      const saved = await updateProfile({
-        displayName: String(form.get("displayName") ?? ""),
-        bio: String(form.get("bio") ?? ""),
-      });
-      setProfile(saved);
-      setNotice("Your profile has been saved.");
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Couldn't save your profile.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function handleLogout() {
     setError("");
     try {
@@ -114,77 +93,7 @@ function App() {
 
   if (profile) {
     return (
-      <main className="min-h-screen bg-paper">
-        <header className="mx-auto flex max-w-7xl items-center justify-between px-6 py-6 lg:px-10">
-          <a className="flex items-center gap-3 font-semibold tracking-tight text-ink" href="/">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-moss text-lime">L</span>
-            LabVerse <span className="font-normal text-moss">AI</span>
-          </a>
-          <button className="text-sm font-medium text-moss hover:text-ink" onClick={handleLogout}>
-            Sign out
-          </button>
-        </header>
-
-        <section className="mx-auto grid max-w-7xl gap-10 px-6 pb-16 pt-8 lg:grid-cols-[1.3fr_0.7fr] lg:px-10">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-moss">Your workspace</p>
-            <h1 className="mt-4 max-w-2xl text-4xl font-semibold tracking-tight text-ink sm:text-5xl">
-              Good to have you here, {profile.displayName}.
-            </h1>
-            <div className="mt-10 rounded-3xl border border-[#e2e8e1] bg-white p-8 shadow-card">
-              <div className="flex items-start justify-between gap-6">
-                <div>
-                  <h2 className="text-xl font-semibold text-ink">A clear place to begin</h2>
-                  <p className="mt-2 max-w-lg text-sm leading-6 text-slate-600">
-                    Your account is ready. Experiment management and AI workflows will arrive in a later phase.
-                  </p>
-                </div>
-                <span className="hidden rounded-full bg-lime/50 px-3 py-1 text-xs font-medium text-moss sm:block">
-                  Phase 1
-                </span>
-              </div>
-              <div className="mt-8 rounded-2xl bg-paper p-6">
-                <p className="text-sm font-medium text-ink">Workspace overview</p>
-                <p className="mt-2 text-sm text-slate-500">No experiments yet.</p>
-              </div>
-            </div>
-          </div>
-
-          <aside className="h-fit rounded-3xl border border-[#e2e8e1] bg-white p-7 shadow-card">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-moss">Account settings</p>
-            <form className="mt-6 space-y-5" onSubmit={handleSaveProfile}>
-              <label className="field-label">
-                Display name
-                <input
-                  className="field-input"
-                  defaultValue={profile.displayName}
-                  maxLength={80}
-                  name="displayName"
-                  required
-                />
-              </label>
-              <label className="field-label">
-                Email
-                <input className="field-input bg-slate-50 text-slate-500" readOnly value={profile.email} />
-              </label>
-              <label className="field-label">
-                About you
-                <textarea
-                  className="field-input min-h-28 resize-y"
-                  defaultValue={profile.bio}
-                  maxLength={280}
-                  name="bio"
-                  placeholder="A little about your work (optional)"
-                />
-              </label>
-              <button className="button-primary w-full" disabled={busy} type="submit">
-                {busy ? "Saving…" : "Save changes"}
-              </button>
-            </form>
-          </aside>
-        </section>
-        <Feedback error={error} notice={notice} />
-      </main>
+      <ResearchWorkspace profile={profile} onLogout={handleLogout} onProfileChange={setProfile} />
     );
   }
 

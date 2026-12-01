@@ -10,6 +10,51 @@ export interface AuthProviders {
   github: boolean;
 }
 
+export type ProjectStatus = "ACTIVE" | "ARCHIVED";
+export type ResearchDomain = "BIOLOGY" | "CHEMISTRY" | "PHYSICS" | "MOLECULAR_SCIENCE" | "OTHER";
+export type VariableRole = "INDEPENDENT" | "DEPENDENT" | "CONTROL";
+
+export interface Project {
+  id: string;
+  title: string;
+  description: string;
+  status: ProjectStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ExperimentVariable {
+  name: string;
+  role: VariableRole;
+  unit: string;
+  description: string;
+}
+
+export interface ExperimentSpecification {
+  domain: ResearchDomain;
+  researchQuestion: string;
+  hypothesis: string;
+  methodology: string;
+  variables: ExperimentVariable[];
+}
+
+export interface Experiment {
+  id: string;
+  projectId: string;
+  title: string;
+  specification: ExperimentSpecification;
+  currentRevision: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ExperimentRevision {
+  revisionNumber: number;
+  title: string;
+  specification: ExperimentSpecification;
+  createdAt: string;
+}
+
 interface ApiError {
   message?: string;
 }
@@ -97,4 +142,79 @@ export async function logout(): Promise<void> {
     headers: { [csrfHeader]: csrfToken },
   });
   if (!response.ok) throw new Error(await errorMessage(response));
+}
+
+async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(path, {
+    ...init,
+    credentials: "include",
+    headers: {
+      ...(init?.body ? { "Content-Type": "application/json" } : {}),
+      ...(init?.method && init.method !== "GET" ? { [csrfHeader]: csrfToken } : {}),
+    },
+  });
+  if (!response.ok) throw new Error(await errorMessage(response));
+  return (await response.json()) as T;
+}
+
+export function listProjects(): Promise<Project[]> {
+  return requestJson("/api/projects");
+}
+
+export function createProject(input: { title: string; description: string }): Promise<Project> {
+  return requestJson("/api/projects", { method: "POST", body: JSON.stringify(input) });
+}
+
+export function updateProject(
+  projectId: string,
+  input: { title: string; description: string },
+): Promise<Project> {
+  return requestJson(`/api/projects/${projectId}`, { method: "PUT", body: JSON.stringify(input) });
+}
+
+export function archiveProject(projectId: string): Promise<Project> {
+  return requestJson(`/api/projects/${projectId}/archive`, { method: "POST" });
+}
+
+export function listExperiments(projectId: string): Promise<Experiment[]> {
+  return requestJson(`/api/projects/${projectId}/experiments`);
+}
+
+export function createExperiment(
+  projectId: string,
+  input: { title: string; specification: ExperimentSpecification },
+): Promise<Experiment> {
+  return requestJson(`/api/projects/${projectId}/experiments`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateExperiment(
+  projectId: string,
+  experimentId: string,
+  input: { title: string; specification: ExperimentSpecification },
+): Promise<Experiment> {
+  return requestJson(`/api/projects/${projectId}/experiments/${experimentId}`, {
+    method: "PUT",
+    body: JSON.stringify(input),
+  });
+}
+
+export function listExperimentRevisions(
+  projectId: string,
+  experimentId: string,
+): Promise<{ revisions: ExperimentRevision[] }> {
+  return requestJson(`/api/projects/${projectId}/experiments/${experimentId}/revisions`);
+}
+
+export function restoreExperimentRevision(
+  projectId: string,
+  experimentId: string,
+  revisionNumber: number,
+): Promise<Experiment> {
+  return requestJson(
+    `/api/projects/${projectId}/experiments/${experimentId}/revisions/${revisionNumber}/restore`,
+    { method: "POST" },
+  );
 }

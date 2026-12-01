@@ -13,7 +13,7 @@
     <artifactId>labverse-api</artifactId>
     <version>0.1.0</version>
     <name>LabVerse AI API</name>
-    <description>Phase 1 API for LabVerse AI</description>
+    <description>Research workspace API for LabVerse AI</description>
     <properties>
         <java.version>21</java.version>
     </properties>

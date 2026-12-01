@@ -1,6 +1,6 @@
 # LabVerse AI
 
-Phase 1 establishes the application foundation: a public landing page, email/password accounts, optional Google and GitHub OAuth, and a private profile/dashboard. Experiment management and AI workflows are not part of this phase.
+The foundation includes a public landing page, email/password accounts, optional Google and GitHub OAuth, and private profiles. The research workspace adds private projects and structured experiment plans with immutable revision history. Scientific simulation and AI-generated results are not implemented.
 
 ## Repository layout
 
@@ -34,6 +34,16 @@ The frontend development server proxies API and OAuth routes to the backend. In 
 5. Open `http://localhost:5173`.
 
 Flyway creates the schema on API startup. Hibernate validates the migrated schema and does not create or alter tables.
+
+## Research workspace
+
+Signed-in users can create, edit, and archive their own projects. Each active project can contain experiment plans with a title and structured specification: scientific domain, research question, optional hypothesis/methodology, and independent/dependent/control variables with units and notes. All reads and writes are scoped to the authenticated owner; another user's project is reported as not found.
+
+Every experiment starts at revision 1. Saving an edit creates a new revision. Restoring an older revision copies its specification into a new revision rather than deleting or replacing history. Archived projects and their experiments remain readable but cannot be edited.
+
+The API is under `/api/projects`: `GET`/`POST /api/projects`, `GET`/`PUT /api/projects/{id}`, `POST /api/projects/{id}/archive`, and nested `/experiments` routes for listing, creating, editing, reading revision history, and restoring a revision. All write requests require the authenticated session and CSRF header returned by `/api/csrf`.
+
+These are saved research plans only. No scientific engine runs, measurements are produced, or AI recommendations are generated in this phase.
 
 ## Authentication configuration
 
