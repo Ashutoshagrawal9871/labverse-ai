@@ -115,7 +115,8 @@ public class GeminiSyntheticMeasurementProvider implements SyntheticMeasurementP
                     ? "Gemini is rate limiting generation. Try again later."
                     : status == HttpStatus.SERVICE_UNAVAILABLE
                             ? "Gemini rejected the configured credentials. Check GEMINI_API_KEY and API access."
-                            : "Gemini returned an error while generating synthetic measurements.";
+                            : "Gemini returned an error (HTTP " + exception.getStatusCode().value()
+                                    + ") while generating synthetic measurements.";
             throw new ResponseStatusException(status, message);
         } catch (ResourceAccessException exception) {
             throw new ResponseStatusException(

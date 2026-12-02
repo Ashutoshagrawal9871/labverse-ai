@@ -8,5 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface SyntheticMeasurementRunRepository extends JpaRepository<SyntheticMeasurementRun, UUID> {
     List<SyntheticMeasurementRun> findAllByExperimentIdOrderByCreatedAtDesc(UUID experimentId);
 
+    List<SyntheticMeasurementRun> findTop2ByExperimentIdOrderByCreatedAtDesc(UUID experimentId);
+
     Optional<SyntheticMeasurementRun> findByIdAndExperimentId(UUID id, UUID experimentId);
 }

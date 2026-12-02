@@ -8,6 +8,7 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withBadRequest;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -71,5 +72,31 @@ class GeminiSyntheticMeasurementProviderTest {
                 ResponseStatusException.class,
                 () -> provider.generate(
                         new SyntheticMeasurementProvider.GenerationContext("Growth", 1, specification, 1)));
+    }
+
+    @Test
+    void reportsOnlyTheUpstreamStatusForUnexpectedGeminiErrors() {
+        RestClient.Builder builder = RestClient.builder().baseUrl(API_BASE_URL);
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(requestTo(API_BASE_URL + "/v1beta/models/gemini-3.8-flash:generateContent"))
+                .andRespond(withBadRequest().body("{\"error\":{\"message\":\"private provider details\"}}"));
+        GeminiSyntheticMeasurementProvider provider = new GeminiSyntheticMeasurementProvider(
+                "test-gemini-key", "gemini-3.8-flash", builder.build(), objectMapper);
+        ExperimentSpecification specification = new ExperimentSpecification(
+                ResearchDomain.PHYSICS,
+                "Wingbeat frequency and lift",
+                "",
+                "",
+                List.of(new ExperimentSpecification.Variable("Lift", VariableRole.DEPENDENT, "N", "")));
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> provider.generate(
+                        new SyntheticMeasurementProvider.GenerationContext("Robotic butterfly", 3, specification, 20)));
+
+        assertEquals(502, exception.getStatusCode().value());
+        assertTrue(exception.getReason().contains("HTTP 400"));
+        assertFalse(exception.getReason().contains("private provider details"));
+        server.verify();
     }
 }

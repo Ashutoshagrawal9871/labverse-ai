@@ -1,16 +1,22 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
+import { loadEnv } from "vite";
 
-export default defineConfig({
-  plugins: [react()],
-  server: {
-    proxy: {
-      "/api": "http://localhost:8080",
-      "/oauth2": "http://localhost:8080",
-      "/login": "http://localhost:8080",
+export default defineConfig(({ mode }) => {
+  const apiTarget =
+    loadEnv(mode, ".", "VITE_").VITE_API_PROXY_TARGET || "http://localhost:8080";
+
+  return {
+    plugins: [react()],
+    server: {
+      proxy: {
+        "/api": apiTarget,
+        "/oauth2": apiTarget,
+        "/login": apiTarget,
+      },
     },
-  },
-  test: {
-    environment: "node",
-  },
+    test: {
+      environment: "node",
+    },
+  };
 });

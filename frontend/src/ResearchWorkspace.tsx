@@ -22,6 +22,8 @@ import BiologyPopulationGrowth from "./BiologyPopulationGrowth";
 import SyntheticMeasurements from "./SyntheticMeasurements";
 
 const UniverseSimulator = lazy(() => import("./UniverseSimulator"));
+const RoboticsLab = lazy(() => import("./RoboticsLab"));
+const ExperimentEvolution = lazy(() => import("./ExperimentEvolution"));
 
 type Props = {
   profile: Profile;
@@ -70,6 +72,8 @@ export default function ResearchWorkspace({ profile, onLogout, onProfileChange }
   const [creatingProject, setCreatingProject] = useState(false);
   const [creatingExperiment, setCreatingExperiment] = useState(false);
   const [accountSettings, setAccountSettings] = useState(false);
+  const [showRoboticsLab, setShowRoboticsLab] = useState(false);
+  const [showEvolutionPanel, setShowEvolutionPanel] = useState(false);
   const [projectTitle, setProjectTitle] = useState("");
   const [projectDescription, setProjectDescription] = useState("");
   const [experimentTitle, setExperimentTitle] = useState("");
@@ -296,6 +300,8 @@ export default function ResearchWorkspace({ profile, onLogout, onProfileChange }
     setSelectedExperiment(null);
     setCreatingExperiment(false);
     setAccountSettings(false);
+    setShowRoboticsLab(false);
+    setShowEvolutionPanel(false);
   }
 
   function updateVariable(index: number, patch: Partial<ExperimentVariable>) {
@@ -313,6 +319,57 @@ export default function ResearchWorkspace({ profile, onLogout, onProfileChange }
 
   return (
     <main className="min-h-screen bg-paper">
+      {selectedProject && !accountSettings && !showRoboticsLab && (
+        <button
+          type="button"
+          className="fixed bottom-6 right-6 z-30 rounded-full bg-ink px-5 py-3 text-sm font-semibold text-white shadow-lg"
+          onClick={() => setShowEvolutionPanel(true)}
+        >
+          Experiment evolution
+        </button>
+      )}
+      {showEvolutionPanel && selectedProject && (
+        <div
+          className="fixed inset-0 z-40 overflow-y-auto bg-ink/60 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Experiment evolution"
+        >
+          <div className="mx-auto my-6 max-w-7xl rounded-3xl bg-paper p-5 shadow-2xl md:p-8">
+            <Suspense fallback={<p className="py-12 text-center text-sm text-moss">Loading experiment evolution…</p>}>
+              <ExperimentEvolution
+                projectId={selectedProject.id}
+                projectTitle={selectedProject.title}
+                readOnly={selectedProject.status === "ARCHIVED"}
+                onClose={() => setShowEvolutionPanel(false)}
+                onExperimentsChanged={(createdExperimentId, created) => {
+                  if (created) {
+                    setSelectedExperiment(created);
+                    setSpecification(created.specification);
+                    setCreatingExperiment(false);
+                  }
+                  listExperiments(selectedProject.id)
+                    .then((result) => {
+                      setExperiments(result);
+                      if (createdExperimentId) {
+                        const selected = result.find((item) => item.id === createdExperimentId);
+                        if (selected) {
+                          setSelectedExperiment(selected);
+                          setSpecification(selected.specification);
+                        }
+                      }
+                    })
+                    .catch((reason: unknown) => {
+                      setError(reason instanceof Error
+                        ? `Branch created, but the experiment list couldn't refresh: ${reason.message}`
+                        : "Branch created, but the experiment list couldn't refresh.");
+                    });
+                }}
+              />
+            </Suspense>
+          </div>
+        </div>
+      )}
       <header className="mx-auto flex max-w-7xl items-center justify-between px-6 py-6 lg:px-10">
         <button
           className="flex items-center gap-3 font-semibold tracking-tight text-ink"
@@ -320,6 +377,7 @@ export default function ResearchWorkspace({ profile, onLogout, onProfileChange }
             setSelectedProject(null);
             setSelectedExperiment(null);
             setAccountSettings(false);
+            setShowRoboticsLab(false);
           }}
         >
           <span className="grid h-9 w-9 place-items-center rounded-xl bg-moss text-lime">L</span>
@@ -333,6 +391,7 @@ export default function ResearchWorkspace({ profile, onLogout, onProfileChange }
               setAccountSettings((current) => !current);
               setSelectedProject(null);
               setSelectedExperiment(null);
+              setShowRoboticsLab(false);
               setError("");
               setNotice("");
             }}
@@ -474,6 +533,7 @@ export default function ResearchWorkspace({ profile, onLogout, onProfileChange }
               onClick={() => {
                 setSelectedProject(null);
                 setSelectedExperiment(null);
+                setShowRoboticsLab(false);
               }}
             >
               ← All projects
@@ -531,19 +591,32 @@ export default function ResearchWorkspace({ profile, onLogout, onProfileChange }
                         Biology population models and Physics universe simulations can be linked to experiment plans.
                       </p>
                     </div>
-                    {selectedProject.status === "ACTIVE" && (
+                    <div className="flex flex-wrap gap-2">
                       <button
-                        className="button-primary"
+                        className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-paper"
                         onClick={() => {
-                          setSpecification(emptySpecification());
-                          setExperimentTitle("");
-                          setCreatingExperiment(true);
-                          setSelectedExperiment(null);
+                          setShowRoboticsLab((current) => !current);
+                          setCreatingExperiment(false);
                         }}
+                        type="button"
                       >
-                        New experiment
+                        {showRoboticsLab ? "Close Robotics Lab" : "Robotics Lab"}
                       </button>
-                    )}
+                      {selectedProject.status === "ACTIVE" && (
+                        <button
+                          className="button-primary"
+                          onClick={() => {
+                            setSpecification(emptySpecification());
+                            setExperimentTitle("");
+                            setCreatingExperiment(true);
+                            setSelectedExperiment(null);
+                            setShowRoboticsLab(false);
+                          }}
+                        >
+                          New experiment
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
 
@@ -593,6 +666,7 @@ export default function ResearchWorkspace({ profile, onLogout, onProfileChange }
                       key={experiment.id}
                       onClick={() => {
                         setCreatingExperiment(false);
+                        setShowRoboticsLab(false);
                         setSelectedExperiment(experiment);
                         setSpecification(experiment.specification);
                         setError("");
@@ -628,6 +702,15 @@ export default function ResearchWorkspace({ profile, onLogout, onProfileChange }
                 </dl>
               </aside>
             </div>
+            {showRoboticsLab && (
+              <Suspense fallback={<p className="mt-8 rounded-2xl bg-white p-6 text-sm text-slate-500">Loading robotics tools…</p>}>
+                <RoboticsLab
+                  key={selectedProject.id}
+                  projectId={selectedProject.id}
+                  readOnly={selectedProject.status === "ARCHIVED"}
+                />
+              </Suspense>
+            )}
           </div>
         ) : (
           <div>

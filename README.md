@@ -1,6 +1,6 @@
 # LabVerse AI
 
-The foundation includes a public landing page, email/password accounts, optional Google and GitHub OAuth, and private profiles. The research workspace adds private projects and structured experiment plans with immutable revision history. Phase 3 adds a bounded, deterministic logistic population-growth model for Biology experiments. Phase 4 adds a bounded Three.js universe simulator connected to Physics experiments. Phase 5 adds an optional Google Gemini adapter for clearly labeled synthetic measurement datasets.
+The foundation includes a public landing page, email/password accounts, optional Google and GitHub OAuth, and private profiles. The research workspace adds private projects and structured experiment plans with immutable revision history. Phase 3 adds a bounded, deterministic logistic population-growth model for Biology experiments. Phase 4 adds a bounded Three.js universe simulator connected to Physics experiments. Phase 5 adds a conceptual, versioned robot-arm and gripper design studio with a validated kinematics workflow. Phase 6 adds project-history analysis, user-approved Gemini follow-up suggestions, experiment branching, and synthetic-result comparison.
 
 ## Repository layout
 
@@ -34,6 +34,7 @@ The frontend development server proxies API and OAuth routes to the backend. In 
 5. Open `http://localhost:5173`.
 
 Flyway creates the schema on API startup. Hibernate validates the migrated schema and does not create or alter tables.
+Vite proxies API and OAuth requests to `http://localhost:8080` by default. If the API uses another port, set `VITE_API_PROXY_TARGET` in the frontend terminal before starting Vite (for example, `$env:VITE_API_PROXY_TARGET = "http://localhost:8081"` in PowerShell).
 
 ## Research workspace
 
@@ -43,7 +44,7 @@ Every experiment starts at revision 1. Saving an edit creates a new revision. Re
 
 The API is under `/api/projects`: `GET`/`POST /api/projects`, `GET`/`PUT /api/projects/{id}`, `POST /api/projects/{id}/archive`, and nested `/experiments` routes for listing, creating, editing, reading revision history, and restoring a revision. All write requests require the authenticated session and CSRF header returned by `/api/csrf`.
 
-Experiment plans and revisions are stored privately per account. AI recommendations are not generated.
+Experiment plans and revisions are stored privately per account.
 
 ## Biology population-growth model
 
@@ -61,11 +62,35 @@ The model uses AU, years, and solar masses, so `G = 4π² AU³/(M☉·year²)`. 
 
 ## Synthetic measurement generation
 
-Phase 5 provides the provider-neutral `SyntheticMeasurementProvider` contract and a Google Gemini implementation using the `generateContent` REST API with structured JSON output. Set `GEMINI_API_KEY` in the backend process environment to enable it; without a key, generation remains disabled and the API returns `503 Service Unavailable`. `GEMINI_MODEL` optionally overrides the default `gemini-3.8-flash` model. Create/manage a key with Gemini API access in [Google AI Studio](https://aistudio.google.com/apikey); never commit a real key. For local PowerShell, set `$env:GEMINI_API_KEY = "..."` before starting the API.
+The provider-neutral `SyntheticMeasurementProvider` contract and Google Gemini implementation use the `generateContent` REST API with structured JSON output. Set `GEMINI_API_KEY` in the backend process environment to enable it; without a key, generation remains disabled and the API returns `503 Service Unavailable`. `GEMINI_MODEL` optionally overrides the default `gemini-3.8-flash` model. Create/manage a key with Gemini API access in [Google AI Studio](https://aistudio.google.com/apikey); never commit a real key. For local PowerShell, set `$env:GEMINI_API_KEY = "..."` before starting the API.
 
 Before generation, the user must explicitly consent to sending the experiment title, revision, research question, hypothesis, methodology, domain, and variables to Google. The request asks for synthetic data only and requests that Gemini not store the request. Output must match the experiment variables and requested 1–100 rows; invalid, incomplete, or oversized output is rejected. Accepted datasets are stored immutably with the source experiment revision and provider/model/adapter metadata. Every response and UI view labels the values synthetic and warns they are not real observations or scientific evidence.
 
 The API is under `/api/projects/{projectId}/experiments/{experimentId}/measurement-runs`: `GET .../availability`, `POST` to generate, `GET` for owner-scoped history, and `GET /{runId}` for one saved dataset. Generation is available only for active projects.
+
+## Mechanical & Robotics Lab
+
+The project-level Robotics Lab supports a parameterized two-link planar arm with a parallel gripper. Users save a natural-language design brief alongside explicit geometry, masses, actuator ratings, joint limits, and gripper dimensions. The brief is descriptive: the application does not automatically translate prose into CAD or control commands.
+
+The interactive Three.js view renders the arm and hand in assembled or exploded form. The generated bill of materials is a generic component list without vendor, price, or procurement claims. A block-level wiring diagram illustrates power and signal relationships; it is not a pinout or construction schematic. The static feasibility estimate includes both link masses, gripper mass, and the maximum payload at horizontal extension, and applies a 2× torque factor. Its result and model version are stored with each immutable design revision.
+
+The validated workflow is a bounded pick-and-place kinematics simulation. It linearly interpolates an end-effector path and solves inverse kinematics for the two revolute joints; unreachable points and joint-limit violations are rejected. Each run stores its inputs, sampled trajectory, model version, and exact design revision. It is not a dynamic model or hardware controller. It omits acceleration, collision detection, gearbox efficiency, thermal limits, material strength, and real actuator response; feasibility results are not engineering certification.
+
+Designs and runs are private to the owning project. Archived projects can view saved versions and runs but cannot create or edit them. Parameter ranges are bounded by the API (link lengths 50–1,000 mm, link masses 0.1–20 kg, gripper mass 0.1–10 kg, payload 0–20 kg, gripper opening 0–200 mm, actuator ratings 0.1–500 N·m, trajectory duration 0.1–60 seconds, and at most 200 samples).
+
+Open-source provenance is preserved with a source repository URL and license/attribution. Import and export use the `labverse-robot-arm/v1` JSON format; importing is a local file operation and does not fetch remote repositories or arbitrary CAD files. A source URL must use HTTPS and include a license before it can be saved.
+
+The API is under `/api/projects/{projectId}/robot-designs`: list and create designs; read the current revision or history; create a new revision; and simulate against a specified revision. Simulation history is available under each design's `/simulations` route.
+
+## Experiment evolution
+
+The project-level evolution workspace summarizes up to the 10 most recently updated experiments, with up to two recent synthetic measurement summaries per experiment. A follow-up suggestion request sends those experiment plans and numeric means—not raw measurement rows, account details, or project identifiers—to Google Gemini. The user must explicitly consent for each request. Gemini output is validated and saved as a pending suggestion; it does not change an experiment until the user approves it.
+
+Approving a suggestion creates a new experiment at revision 1 and stores its lineage to the source experiment revision. Users can also branch any saved revision directly; the original experiment and its history remain unchanged. Dismissing a suggestion records the decision. Archived projects remain viewable but do not allow generating, approving, dismissing, or branching.
+
+Saved synthetic datasets can be compared on numeric variables with matching names and units. The comparison picker uses the same bounded history window: the 10 most recently updated experiments and up to two recent datasets per experiment. It reports observation counts, means, mean differences, and relative differences when defined. It does not run significance tests or infer causality, and the datasets remain synthetic rather than scientific evidence. Only the 30 newest saved suggestions and 50 newest branch records are returned.
+
+The API is under `/api/projects/{projectId}/evolution`: `GET /availability`, `GET /history`, `GET /recommendations`, `POST /recommendations`, `POST /recommendations/{id}/approve`, `POST /recommendations/{id}/dismiss`, `POST /branches`, and `POST /comparisons`. All writes require authentication and CSRF protection. Recommendation generation uses the same backend-only `GEMINI_API_KEY` and optional `GEMINI_MODEL` configuration as synthetic measurement generation.
 
 ## Authentication configuration
 

@@ -22,18 +22,21 @@ public class ResearchWorkspaceController {
     private final PopulationGrowthService populationGrowth;
     private final UniverseSimulationService universeSimulations;
     private final SyntheticMeasurementGenerationService syntheticMeasurements;
+    private final RobotDesignService robotDesigns;
 
     public ResearchWorkspaceController(
             ResearchProjectService projects,
             ExperimentService experiments,
             PopulationGrowthService populationGrowth,
             UniverseSimulationService universeSimulations,
-            SyntheticMeasurementGenerationService syntheticMeasurements) {
+            SyntheticMeasurementGenerationService syntheticMeasurements,
+            RobotDesignService robotDesigns) {
         this.projects = projects;
         this.experiments = experiments;
         this.populationGrowth = populationGrowth;
         this.universeSimulations = universeSimulations;
         this.syntheticMeasurements = syntheticMeasurements;
+        this.robotDesigns = robotDesigns;
     }
 
     @GetMapping("/projects")
@@ -208,5 +211,84 @@ public class ResearchWorkspaceController {
             @PathVariable UUID experimentId,
             @PathVariable UUID runId) {
         return syntheticMeasurements.get(authentication, projectId, experimentId, runId);
+    }
+
+    @GetMapping("/projects/{projectId}/robot-designs")
+    public List<RobotDesignDtos.Summary> listRobotDesigns(
+            Authentication authentication,
+            @PathVariable UUID projectId) {
+        return robotDesigns.list(authentication, projectId);
+    }
+
+    @PostMapping("/projects/{projectId}/robot-designs")
+    @ResponseStatus(HttpStatus.CREATED)
+    public RobotDesignDtos.Revision createRobotDesign(
+            Authentication authentication,
+            @PathVariable UUID projectId,
+            @Valid @RequestBody RobotDesignDtos.SaveRequest request) {
+        return robotDesigns.create(authentication, projectId, request);
+    }
+
+    @GetMapping("/projects/{projectId}/robot-designs/{designId}")
+    public RobotDesignDtos.Revision getRobotDesign(
+            Authentication authentication,
+            @PathVariable UUID projectId,
+            @PathVariable UUID designId) {
+        return robotDesigns.get(authentication, projectId, designId, null);
+    }
+
+    @GetMapping("/projects/{projectId}/robot-designs/{designId}/revisions")
+    public RobotDesignDtos.History robotDesignHistory(
+            Authentication authentication,
+            @PathVariable UUID projectId,
+            @PathVariable UUID designId) {
+        return robotDesigns.history(authentication, projectId, designId);
+    }
+
+    @GetMapping("/projects/{projectId}/robot-designs/{designId}/revisions/{revisionNumber}")
+    public RobotDesignDtos.Revision getRobotDesignRevision(
+            Authentication authentication,
+            @PathVariable UUID projectId,
+            @PathVariable UUID designId,
+            @PathVariable int revisionNumber) {
+        return robotDesigns.get(authentication, projectId, designId, revisionNumber);
+    }
+
+    @PostMapping("/projects/{projectId}/robot-designs/{designId}/revisions")
+    @ResponseStatus(HttpStatus.CREATED)
+    public RobotDesignDtos.Revision createRobotDesignRevision(
+            Authentication authentication,
+            @PathVariable UUID projectId,
+            @PathVariable UUID designId,
+            @Valid @RequestBody RobotDesignDtos.SaveRequest request) {
+        return robotDesigns.createRevision(authentication, projectId, designId, request);
+    }
+
+    @PostMapping("/projects/{projectId}/robot-designs/{designId}/revisions/{revisionNumber}/simulations")
+    @ResponseStatus(HttpStatus.CREATED)
+    public RobotDesignDtos.RunResponse simulateRobotArm(
+            Authentication authentication,
+            @PathVariable UUID projectId,
+            @PathVariable UUID designId,
+            @PathVariable int revisionNumber,
+            @Valid @RequestBody RobotDesignDtos.SimulationRequest request) {
+        return robotDesigns.simulate(authentication, projectId, designId, revisionNumber, request);
+    }
+
+    @GetMapping("/projects/{projectId}/robot-designs/{designId}/simulations")
+    public List<RobotDesignDtos.RunSummary> robotSimulationHistory(
+            Authentication authentication,
+            @PathVariable UUID projectId,
+            @PathVariable UUID designId) {
+        return robotDesigns.runHistory(authentication, projectId, designId);
+    }
+
+    @GetMapping("/projects/{projectId}/robot-designs/{designId}/simulations/{runId}")
+    public RobotDesignDtos.RunResponse getRobotSimulation(
+            Authentication authentication,
+            @PathVariable UUID projectId,
+            @PathVariable UUID designId,
+            @PathVariable UUID runId) {
+        return robotDesigns.getRun(authentication, projectId, designId, runId);
     }
 }

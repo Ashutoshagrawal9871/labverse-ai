@@ -193,6 +193,115 @@ export interface SyntheticMeasurementRun {
   createdAt: string;
 }
 
+export interface RobotArmDesignParameters {
+  upperArmLengthMm: number;
+  forearmLengthMm: number;
+  upperArmMassKg: number;
+  forearmMassKg: number;
+  gripperMassKg: number;
+  maxPayloadKg: number;
+  gripperOpeningMm: number;
+  shoulderRatedTorqueNm: number;
+  elbowRatedTorqueNm: number;
+  shoulderMinDegrees: number;
+  shoulderMaxDegrees: number;
+  elbowMinDegrees: number;
+  elbowMaxDegrees: number;
+  linkMaterial: string;
+}
+
+export interface RobotArmPoint {
+  xMm: number;
+  zMm: number;
+}
+
+export interface RobotArmSimulationParameters {
+  start: RobotArmPoint;
+  end: RobotArmPoint;
+  payloadKg: number;
+  durationSeconds: number;
+  sampleCount: number;
+}
+
+export interface RobotArmSample {
+  timeSeconds: number;
+  shoulderAngleDegrees: number;
+  elbowAngleDegrees: number;
+  endEffectorXmm: number;
+  endEffectorZmm: number;
+  requiredShoulderTorqueNm: number;
+  requiredElbowTorqueNm: number;
+}
+
+export interface RobotArmFeasibility {
+  shoulderRequiredTorqueNm: number;
+  elbowRequiredTorqueNm: number;
+  shoulderRatedTorqueNm: number;
+  elbowRatedTorqueNm: number;
+  safetyFactor: number;
+  withinRating: boolean;
+  warnings: string[];
+}
+
+export interface RobotDesignSummary {
+  id: string;
+  currentRevision: number;
+  title: string;
+  naturalLanguageSpecification: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RobotDesignRevision {
+  designId: string;
+  revisionNumber: number;
+  title: string;
+  naturalLanguageSpecification: string;
+  parameters: RobotArmDesignParameters;
+  sourceRepositoryUrl: string | null;
+  sourceLicense: string | null;
+  feasibility: RobotArmFeasibility;
+  feasibilityModelVersion: string;
+  createdAt: string;
+}
+
+export interface RobotSimulationRunSummary {
+  id: string;
+  designRevision: number;
+  modelKey: string;
+  modelVersion: string;
+  sampleCount: number;
+  torqueWithinRating: boolean;
+  createdAt: string;
+}
+
+export interface RobotSimulationRun {
+  id: string;
+  designId: string;
+  designRevision: number;
+  modelKey: string;
+  modelVersion: string;
+  parameters: RobotArmSimulationParameters;
+  results: {
+    durationSeconds: number;
+    samples: RobotArmSample[];
+    peakShoulderTorqueNm: number;
+    peakElbowTorqueNm: number;
+    safetyFactor: number;
+    torqueWithinRating: boolean;
+    warnings: string[];
+  };
+  createdAt: string;
+}
+
+export interface RobotDesignSaveRequest {
+  title: string;
+  naturalLanguageSpecification: string;
+  parameters: RobotArmDesignParameters;
+  sourceRepositoryUrl: string | null;
+  sourceLicense: string | null;
+}
+
 interface ApiError {
   message?: string;
 }
@@ -254,6 +363,7 @@ export async function login(email: string, password: string): Promise<void> {
     body,
   });
   if (!response.ok) throw new Error(await errorMessage(response));
+  await initializeCsrf();
 }
 
 export async function updateProfile(input: {
@@ -280,6 +390,7 @@ export async function logout(): Promise<void> {
     headers: { [csrfHeader]: csrfToken },
   });
   if (!response.ok) throw new Error(await errorMessage(response));
+  await initializeCsrf();
 }
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
@@ -437,4 +548,73 @@ export function generateSyntheticMeasurements(
     `/api/projects/${projectId}/experiments/${experimentId}/measurement-runs`,
     { method: "POST", body: JSON.stringify(request) },
   );
+}
+
+export function listRobotDesigns(projectId: string): Promise<RobotDesignSummary[]> {
+  return requestJson(`/api/projects/${projectId}/robot-designs`);
+}
+
+export function createRobotDesign(
+  projectId: string,
+  request: RobotDesignSaveRequest,
+): Promise<RobotDesignRevision> {
+  return requestJson(`/api/projects/${projectId}/robot-designs`, {
+    method: "POST",
+    body: JSON.stringify(request),
+  });
+}
+
+export function getRobotDesign(
+  projectId: string,
+  designId: string,
+  revisionNumber?: number,
+): Promise<RobotDesignRevision> {
+  const designPath = `/api/projects/${projectId}/robot-designs/${designId}`;
+  const path = revisionNumber === undefined ? designPath : `${designPath}/revisions/${revisionNumber}`;
+  return requestJson(path);
+}
+
+export function createRobotDesignRevision(
+  projectId: string,
+  designId: string,
+  request: RobotDesignSaveRequest,
+): Promise<RobotDesignRevision> {
+  return requestJson(`/api/projects/${projectId}/robot-designs/${designId}/revisions`, {
+    method: "POST",
+    body: JSON.stringify(request),
+  });
+}
+
+export function listRobotDesignRevisions(
+  projectId: string,
+  designId: string,
+): Promise<{ revisions: RobotDesignRevision[] }> {
+  return requestJson(`/api/projects/${projectId}/robot-designs/${designId}/revisions`);
+}
+
+export function simulateRobotArm(
+  projectId: string,
+  designId: string,
+  revisionNumber: number,
+  parameters: RobotArmSimulationParameters,
+): Promise<RobotSimulationRun> {
+  return requestJson(
+    `/api/projects/${projectId}/robot-designs/${designId}/revisions/${revisionNumber}/simulations`,
+    { method: "POST", body: JSON.stringify({ parameters }) },
+  );
+}
+
+export function listRobotSimulationRuns(
+  projectId: string,
+  designId: string,
+): Promise<RobotSimulationRunSummary[]> {
+  return requestJson(`/api/projects/${projectId}/robot-designs/${designId}/simulations`);
+}
+
+export function getRobotSimulationRun(
+  projectId: string,
+  designId: string,
+  runId: string,
+): Promise<RobotSimulationRun> {
+  return requestJson(`/api/projects/${projectId}/robot-designs/${designId}/simulations/${runId}`);
 }
