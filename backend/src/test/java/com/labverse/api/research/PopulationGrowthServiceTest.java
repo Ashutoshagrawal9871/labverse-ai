@@ -35,7 +35,7 @@ class PopulationGrowthServiceTest {
     @Test
     void completedRunsAreSavedWithTheirSourceRevisionAndModelVersion() {
         ResearchProject project = mock(ResearchProject.class);
-        when(projects.requireActive(authentication, projectId)).thenReturn(project);
+        when(projects.requireRunner(authentication, projectId)).thenReturn(project);
         when(experiments.findByIdAndProjectId(experimentId, projectId)).thenReturn(Optional.of(experiment));
         when(experiment.getId()).thenReturn(experimentId);
         when(experiment.getCurrentRevision()).thenReturn(7);
@@ -61,7 +61,7 @@ class PopulationGrowthServiceTest {
 
     @Test
     void nonBiologyExperimentsCannotRunThisModel() {
-        when(projects.requireActive(authentication, projectId)).thenReturn(mock(ResearchProject.class));
+        when(projects.requireRunner(authentication, projectId)).thenReturn(mock(ResearchProject.class));
         when(experiments.findByIdAndProjectId(experimentId, projectId)).thenReturn(Optional.of(experiment));
         when(experiment.getSpecification()).thenReturn(new ExperimentSpecification(
                 ResearchDomain.PHYSICS, "A physics question", "", "", List.of()));

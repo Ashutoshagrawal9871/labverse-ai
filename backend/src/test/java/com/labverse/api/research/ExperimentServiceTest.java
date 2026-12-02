@@ -31,7 +31,7 @@ class ExperimentServiceTest {
                 ResearchDomain.PHYSICS, "Previous question", "", "", java.util.List.of());
         AtomicInteger currentRevision = new AtomicInteger(3);
         when(experiments.findByIdAndProjectId(experimentId, projectId)).thenReturn(Optional.of(experiment));
-        when(projects.requireActive(authentication, projectId)).thenReturn(project);
+        when(projects.requireEditor(authentication, projectId)).thenReturn(project);
         when(revisions.findByExperimentIdAndRevisionNumber(experimentId, 1)).thenReturn(Optional.of(selected));
         when(selected.getTitle()).thenReturn("Saved title");
         when(selected.getSpecification()).thenReturn(previous);

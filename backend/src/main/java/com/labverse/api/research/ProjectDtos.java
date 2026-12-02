@@ -24,14 +24,16 @@ public final class ProjectDtos {
             String title,
             String description,
             ResearchProject.ProjectStatus status,
+            ProjectRole role,
             Instant createdAt,
             Instant updatedAt) {
-        static Response from(ResearchProject project) {
+        static Response from(ResearchProject project, ProjectRole role) {
             return new Response(
                     project.getId(),
                     project.getTitle(),
                     project.getDescription(),
                     project.getStatus(),
+                    role,
                     project.getCreatedAt(),
                     project.getUpdatedAt());
         }

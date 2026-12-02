@@ -38,7 +38,7 @@ Vite proxies API and OAuth requests to `http://localhost:8080` by default. If th
 
 ## Research workspace
 
-Signed-in users can create, edit, and archive their own projects. Each active project can contain experiment plans with a title and structured specification: scientific domain, research question, optional hypothesis/methodology, and independent/dependent/control variables with units and notes. All reads and writes are scoped to the authenticated owner; another user's project is reported as not found.
+Signed-in users can create, edit, and archive their own projects. Each active project can contain experiment plans with a title and structured specification: scientific domain, research question, optional hypothesis/methodology, and independent/dependent/control variables with units and notes. Projects are private by default; invited collaborators gain access only after accepting an invitation, with reads and writes enforced by their project role. Users without access see another user's project as not found.
 
 Every experiment starts at revision 1. Saving an edit creates a new revision. Restoring an older revision copies its specification into a new revision rather than deleting or replacing history. Archived projects and their experiments remain readable but cannot be edited.
 
@@ -101,6 +101,19 @@ Manuscripts support manual editing, optimistic revision checks, revision history
 Optional Gemini drafting is available only when the backend has `GEMINI_API_KEY` configured. Each generation request requires explicit consent. The request sends the pinned experiment title/specification and selected result summaries to Google Gemini; raw measurement rows, account details, project identifiers, result tables, and chart points are excluded. Gemini only drafts prose sections; generated citations and references are rejected, and the saved results remain deterministic. AI-assisted prose includes provider/model and review disclosures. Authors must still verify every statement and add references themselves; manuscripts are working drafts and are not peer-reviewed.
 
 The API is under `/api/projects/{projectId}/experiments/{experimentId}/papers`: `GET` lists drafts, `GET /sources` lists bounded saved sources, `GET /availability` reports Gemini configuration, `POST` creates a template, `GET /{draftId}` reads a draft, `PUT /{draftId}` saves edits, `POST /{draftId}/generate` drafts prose, `GET /{draftId}/revisions` reads history, `POST /{draftId}/revisions/{revisionNumber}/restore` restores a version, and `GET /{draftId}/latex` or `GET /{draftId}/docx` downloads exports. Drafts and source lookups are owner-scoped; archived projects are read-only. Flyway migration V8 creates manuscript and revision storage.
+
+## Project collaboration
+
+Phase 8 adds project collaborators, role-based access, in-app invitations, project comments, and authenticated WebSocket updates. An invitation targets an existing LabVerse account by email; no invitation email is sent. The recipient sees pending invitations in the workspace and must accept before getting access. Owners and admins can invite, revoke invitations, change collaborator roles, and remove collaborators. Only owners can grant or manage the Admin role; project ownership cannot be transferred.
+
+Roles are enforced by the API, not only the interface:
+
+- **Owner/Admin/Editor:** read and edit project plans, designs, and manuscripts, and run supported models. Admins can manage collaborators; only the owner can grant Admin.
+- **Experiment Runner:** read project data and run supported simulations, but cannot edit plans, designs, or manuscripts.
+- **Reviewer:** read and comment.
+- **Viewer:** read-only access.
+
+Project membership grants access to the project's existing experiment and result history. Comment and collaborator changes emit updates to authorized project WebSocket subscribers at `/ws`. Clients authenticate with their existing session cookie and subscribe by sending `{"action":"subscribe","projectId":"<uuid>"}`; the server checks project membership before accepting the subscription. The event broadcaster is in-process, so multi-instance production deployments need a shared broker before relying on cross-instance delivery. Flyway migration V9 adds collaboration, invitation, and comment records.
 
 ## Authentication configuration
 

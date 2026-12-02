@@ -36,7 +36,7 @@ class RobotDesignServiceTest {
     void createsPrivateDesignAtRevisionOne() {
         ResearchProject project = mock(ResearchProject.class);
         when(project.getId()).thenReturn(projectId);
-        when(projects.requireActive(authentication, projectId)).thenReturn(project);
+        when(projects.requireEditor(authentication, projectId)).thenReturn(project);
         when(designs.save(any(RobotDesign.class))).thenAnswer(invocation -> {
             RobotDesign design = invocation.getArgument(0);
             design.onCreate();
@@ -57,7 +57,7 @@ class RobotDesignServiceTest {
         assertEquals("CERN-OHL-S-2.0", response.sourceLicense());
         assertEquals(RobotArmModel.VERSION, response.feasibilityModelVersion());
         verify(project).touch();
-        verify(projects).requireActive(authentication, projectId);
+        verify(projects).requireEditor(authentication, projectId);
     }
 
     @Test
@@ -65,7 +65,7 @@ class RobotDesignServiceTest {
         RobotDesign design = design();
         UUID designId = design.getId();
         ResearchProject project = mock(ResearchProject.class);
-        when(projects.requireActive(authentication, projectId)).thenReturn(project);
+        when(projects.requireEditor(authentication, projectId)).thenReturn(project);
         when(designs.findForUpdateByIdAndProjectId(designId, projectId)).thenReturn(Optional.of(design));
         when(designs.saveAndFlush(design)).thenReturn(design);
         when(revisions.save(any(RobotDesignRevision.class))).thenAnswer(invocation -> {
@@ -88,7 +88,7 @@ class RobotDesignServiceTest {
         UUID designId = design.getId();
         RobotDesignRevision revision = revision(2, designId);
         ResearchProject project = mock(ResearchProject.class);
-        when(projects.requireActive(authentication, projectId)).thenReturn(project);
+        when(projects.requireRunner(authentication, projectId)).thenReturn(project);
         when(designs.findByIdAndProjectId(designId, projectId)).thenReturn(Optional.of(design));
         when(revisions.findByDesignIdAndRevisionNumber(designId, 2)).thenReturn(Optional.of(revision));
         when(runs.save(any(RobotArmSimulationRun.class))).thenAnswer(invocation -> {
@@ -121,7 +121,7 @@ class RobotDesignServiceTest {
         RobotDesignDtos.SaveRequest withoutLicense = new RobotDesignDtos.SaveRequest(
                 "Lab arm", "A compact lab arm for small containers.", designParameters(),
                 "https://github.com/example/arm", null);
-        when(projects.requireActive(authentication, projectId)).thenReturn(mock(ResearchProject.class));
+        when(projects.requireEditor(authentication, projectId)).thenReturn(mock(ResearchProject.class));
 
         ResponseStatusException noLicense = assertThrows(
                 ResponseStatusException.class,
@@ -140,7 +140,7 @@ class RobotDesignServiceTest {
 
     @Test
     void archivedProjectsCannotCreateOrSimulateRobotDesigns() {
-        when(projects.requireActive(authentication, projectId)).thenThrow(
+        when(projects.requireEditor(authentication, projectId)).thenThrow(
                 new ResponseStatusException(HttpStatus.CONFLICT, "Archived projects are read-only."));
 
         ResponseStatusException exception = assertThrows(

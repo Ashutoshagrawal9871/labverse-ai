@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -39,6 +40,7 @@ public class GeminiExperimentEvolutionProvider implements ExperimentEvolutionPro
     private final RestClient restClient;
     private final ObjectMapper objectMapper;
 
+    @Autowired
     public GeminiExperimentEvolutionProvider(
             @Value("${GEMINI_API_KEY:}") String apiKey,
             @Value("${gemini.api.model:gemini-3.8-flash}") String model,

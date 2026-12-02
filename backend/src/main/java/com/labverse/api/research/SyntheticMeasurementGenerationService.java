@@ -60,7 +60,7 @@ public class SyntheticMeasurementGenerationService {
             UUID projectId,
             UUID experimentId,
             MeasurementGenerationDtos.RunRequest request) {
-        projects.requireActive(authentication, projectId);
+        projects.requireRunner(authentication, projectId);
         Experiment experiment = requireExperiment(projectId, experimentId);
         validateRequest(request);
         SyntheticMeasurementProvider provider = requireProvider();

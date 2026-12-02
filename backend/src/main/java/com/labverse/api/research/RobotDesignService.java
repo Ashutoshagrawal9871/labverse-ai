@@ -50,7 +50,7 @@ public class RobotDesignService {
             Authentication authentication,
             UUID projectId,
             RobotDesignDtos.SaveRequest request) {
-        ResearchProject project = projectService.requireActive(authentication, projectId);
+        ResearchProject project = projectService.requireEditor(authentication, projectId);
         RobotDesignDtos.SaveRequest normalized = normalizeAndValidate(request);
         RobotDesign design = designs.save(new RobotDesign(project.getId()));
         RobotDesignRevision revision = revisions.save(toRevision(design.getId(), 1, normalized));
@@ -76,7 +76,7 @@ public class RobotDesignService {
             UUID projectId,
             UUID designId,
             RobotDesignDtos.SaveRequest request) {
-        ResearchProject project = projectService.requireActive(authentication, projectId);
+        ResearchProject project = projectService.requireEditor(authentication, projectId);
         RobotDesign design = designs.findForUpdateByIdAndProjectId(designId, projectId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Robot design not found."));
         RobotDesignDtos.SaveRequest normalized = normalizeAndValidate(request);
@@ -109,7 +109,7 @@ public class RobotDesignService {
             UUID designId,
             int revisionNumber,
             RobotDesignDtos.SimulationRequest request) {
-        ResearchProject project = projectService.requireActive(authentication, projectId);
+        ResearchProject project = projectService.requireRunner(authentication, projectId);
         requireDesign(projectId, designId);
         RobotDesignRevision revision = requireRevision(designId, revisionNumber);
         validateSimulationRequest(request);

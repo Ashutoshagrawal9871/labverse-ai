@@ -80,7 +80,7 @@ public class ResearchPaperService {
             UUID projectId,
             UUID experimentId,
             ResearchPaperDtos.CreateRequest request) {
-        ResearchProject project = projects.requireActive(authentication, projectId);
+        ResearchProject project = projects.requireEditor(authentication, projectId);
             Experiment experiment = requireExperiment(projectId, experimentId);
         if (request == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A paper draft request is required.");
@@ -118,7 +118,7 @@ public class ResearchPaperService {
             UUID experimentId,
             UUID draftId,
             ResearchPaperDtos.UpdateRequest request) {
-        projects.requireActive(authentication, projectId);
+        projects.requireEditor(authentication, projectId);
         requireExperiment(projectId, experimentId);
         if (request == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A paper draft update is required.");
@@ -141,7 +141,7 @@ public class ResearchPaperService {
             UUID experimentId,
             UUID draftId,
             ResearchPaperDtos.GenerateRequest request) {
-        projects.requireActive(authentication, projectId);
+        projects.requireEditor(authentication, projectId);
         requireExperiment(projectId, experimentId);
         if (request == null || !request.confirmExternalProcessing()) {
             throw new ResponseStatusException(
@@ -197,7 +197,7 @@ public class ResearchPaperService {
             UUID draftId,
             int revisionNumber,
             int expectedRevision) {
-        projects.requireActive(authentication, projectId);
+        projects.requireEditor(authentication, projectId);
         requireExperiment(projectId, experimentId);
         ResearchPaperDraft draft = requireDraftForUpdate(projectId, experimentId, draftId);
         if (expectedRevision != draft.getRevisionNumber()) {

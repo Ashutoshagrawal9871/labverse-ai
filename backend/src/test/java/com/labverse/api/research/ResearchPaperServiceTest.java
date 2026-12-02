@@ -99,7 +99,7 @@ class ResearchPaperServiceTest {
                         List.of(new ResearchPaperDtos.FigureSeries(
                                 "growth",
                                 List.of(new ResearchPaperDtos.FigurePoint(1, 10), new ResearchPaperDtos.FigurePoint(2, 15))))));
-        when(projects.requireActive(authentication, projectId)).thenReturn(project);
+        when(projects.requireEditor(authentication, projectId)).thenReturn(project);
         when(experiments.findByIdAndProjectId(experimentId, projectId)).thenReturn(Optional.of(experiment));
         when(sourceService.resolveSources(
                         projectId,
@@ -136,7 +136,7 @@ class ResearchPaperServiceTest {
         UUID projectId = UUID.randomUUID();
         UUID experimentId = UUID.randomUUID();
         doThrow(new ResponseStatusException(HttpStatus.NOT_FOUND))
-                .when(projects).requireActive(authentication, projectId);
+                .when(projects).requireEditor(authentication, projectId);
 
         assertThrows(
                 ResponseStatusException.class,
@@ -172,7 +172,7 @@ class ResearchPaperServiceTest {
                 "Manuscript",
                 "## References\n\nManual references stay untouched.\n");
         draft.onCreate();
-        when(projects.requireActive(authentication, projectId)).thenReturn(project);
+        when(projects.requireEditor(authentication, projectId)).thenReturn(project);
         when(experiments.findByIdAndProjectId(experimentId, projectId)).thenReturn(Optional.of(experiment));
         when(experimentRevisions.findByExperimentIdAndRevisionNumber(experimentId, 1))
                 .thenReturn(Optional.of(pinnedRevision));
@@ -214,7 +214,7 @@ class ResearchPaperServiceTest {
         UUID projectId = UUID.randomUUID();
         UUID experimentId = UUID.randomUUID();
         UUID draftId = UUID.randomUUID();
-        when(projects.requireActive(authentication, projectId)).thenReturn(mock(ResearchProject.class));
+        when(projects.requireEditor(authentication, projectId)).thenReturn(mock(ResearchProject.class));
         when(experiments.findByIdAndProjectId(experimentId, projectId)).thenReturn(Optional.of(
                 new Experiment(projectId, "Experiment",
                         new ExperimentSpecification(ResearchDomain.OTHER, "Question", "", "", List.of()))));
