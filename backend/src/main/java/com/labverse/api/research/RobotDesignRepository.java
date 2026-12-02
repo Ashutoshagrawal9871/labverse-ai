@@ -12,6 +12,8 @@ import org.springframework.data.repository.query.Param;
 public interface RobotDesignRepository extends JpaRepository<RobotDesign, UUID> {
     List<RobotDesign> findAllByProjectIdOrderByUpdatedAtDesc(UUID projectId);
 
+    List<RobotDesign> findTop10ByProjectIdOrderByUpdatedAtDesc(UUID projectId);
+
     Optional<RobotDesign> findByIdAndProjectId(UUID id, UUID projectId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

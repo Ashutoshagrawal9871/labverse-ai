@@ -10,5 +10,7 @@ public interface SyntheticMeasurementRunRepository extends JpaRepository<Synthet
 
     List<SyntheticMeasurementRun> findTop2ByExperimentIdOrderByCreatedAtDesc(UUID experimentId);
 
+    List<SyntheticMeasurementRun> findTop10ByExperimentIdOrderByCreatedAtDesc(UUID experimentId);
+
     Optional<SyntheticMeasurementRun> findByIdAndExperimentId(UUID id, UUID experimentId);
 }

@@ -8,5 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface RobotArmSimulationRunRepository extends JpaRepository<RobotArmSimulationRun, UUID> {
     List<RobotArmSimulationRun> findAllByDesignIdOrderByCreatedAtDesc(UUID designId);
 
+    List<RobotArmSimulationRun> findTop5ByDesignIdOrderByCreatedAtDesc(UUID designId);
+
     Optional<RobotArmSimulationRun> findByIdAndDesignId(UUID id, UUID designId);
 }

@@ -8,5 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface PopulationGrowthRunRepository extends JpaRepository<PopulationGrowthRun, UUID> {
     List<PopulationGrowthRun> findAllByExperimentIdOrderByCreatedAtDesc(UUID experimentId);
 
+    List<PopulationGrowthRun> findTop10ByExperimentIdOrderByCreatedAtDesc(UUID experimentId);
+
     Optional<PopulationGrowthRun> findByIdAndExperimentId(UUID id, UUID experimentId);
 }

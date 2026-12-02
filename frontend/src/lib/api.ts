@@ -193,6 +193,71 @@ export interface SyntheticMeasurementRun {
   createdAt: string;
 }
 
+export interface ResearchPaperDraftSummary {
+  id: string;
+  title: string;
+  revisionNumber: number;
+  experimentRevision: number;
+  sourceCount: number;
+  aiAssisted: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type ResearchPaperSourceType =
+  | "SYNTHETIC_MEASUREMENTS"
+  | "POPULATION_GROWTH"
+  | "UNIVERSE_SIMULATION"
+  | "ROBOTICS_SIMULATION";
+
+export interface ResearchPaperSourceOption {
+  type: ResearchPaperSourceType;
+  runId: string;
+  label: string;
+  sourceRevision: number;
+  providerKey: string | null;
+  modelKey: string;
+  modelVersion: string | null;
+  adapterVersion: string | null;
+  synthetic: boolean;
+  createdAt: string;
+}
+
+export interface ResearchPaperFigure {
+  title: string;
+  xAxisLabel: string;
+  yAxisLabel: string;
+  series: { name: string; points: { x: number; y: number }[] }[];
+}
+
+export interface ResearchPaperSourceSnapshot extends ResearchPaperSourceOption {
+  resultSummary: string;
+  tableMarkdown: string;
+  figure: ResearchPaperFigure | null;
+}
+
+export interface ResearchPaperDraft extends ResearchPaperDraftSummary {
+  projectId: string;
+  experimentId: string;
+  sourceSnapshots: ResearchPaperSourceSnapshot[];
+  aiProviderKey: string | null;
+  aiModelKey: string | null;
+  manuscriptMarkdown: string;
+}
+
+export interface ResearchPaperRevision {
+  revisionNumber: number;
+  title: string;
+  aiAssisted: boolean;
+  createdAt: string;
+}
+
+export interface ResearchPaperGenerationAvailability {
+  available: boolean;
+  requiresExternalProcessingConsent: boolean;
+  message: string;
+}
+
 export interface RobotArmDesignParameters {
   upperArmLengthMm: number;
   forearmLengthMm: number;
@@ -617,4 +682,115 @@ export function getRobotSimulationRun(
   runId: string,
 ): Promise<RobotSimulationRun> {
   return requestJson(`/api/projects/${projectId}/robot-designs/${designId}/simulations/${runId}`);
+}
+
+export function listResearchPaperDrafts(
+  projectId: string,
+  experimentId: string,
+): Promise<ResearchPaperDraftSummary[]> {
+  return requestJson(
+    `/api/projects/${encodeURIComponent(projectId)}/experiments/${encodeURIComponent(experimentId)}/papers`,
+  );
+}
+
+export function listResearchPaperSources(
+  projectId: string,
+  experimentId: string,
+): Promise<ResearchPaperSourceOption[]> {
+  return requestJson(
+    `/api/projects/${encodeURIComponent(projectId)}/experiments/${encodeURIComponent(experimentId)}/papers/sources`,
+  );
+}
+
+export function getResearchPaperGenerationAvailability(
+  projectId: string,
+  experimentId: string,
+): Promise<ResearchPaperGenerationAvailability> {
+  return requestJson(
+    `/api/projects/${encodeURIComponent(projectId)}/experiments/${encodeURIComponent(experimentId)}/papers/availability`,
+  );
+}
+
+export function createResearchPaperDraft(
+  projectId: string,
+  experimentId: string,
+  sources: { type: ResearchPaperSourceType; runId: string }[],
+): Promise<ResearchPaperDraft> {
+  return requestJson(
+    `/api/projects/${encodeURIComponent(projectId)}/experiments/${encodeURIComponent(experimentId)}/papers`,
+    { method: "POST", body: JSON.stringify({ sources }) },
+  );
+}
+
+export function getResearchPaperDraft(
+  projectId: string,
+  experimentId: string,
+  draftId: string,
+): Promise<ResearchPaperDraft> {
+  return requestJson(
+    `/api/projects/${encodeURIComponent(projectId)}/experiments/${encodeURIComponent(experimentId)}/papers/${encodeURIComponent(draftId)}`,
+  );
+}
+
+export function updateResearchPaperDraft(
+  projectId: string,
+  experimentId: string,
+  draftId: string,
+  input: { title: string; manuscriptMarkdown: string; expectedRevision: number },
+): Promise<ResearchPaperDraft> {
+  return requestJson(
+    `/api/projects/${encodeURIComponent(projectId)}/experiments/${encodeURIComponent(experimentId)}/papers/${encodeURIComponent(draftId)}`,
+    { method: "PUT", body: JSON.stringify(input) },
+  );
+}
+
+export function generateResearchPaperDraft(
+  projectId: string,
+  experimentId: string,
+  draftId: string,
+  confirmExternalProcessing: boolean,
+): Promise<ResearchPaperDraft> {
+  return requestJson(
+    `/api/projects/${encodeURIComponent(projectId)}/experiments/${encodeURIComponent(experimentId)}/papers/${encodeURIComponent(draftId)}/generate`,
+    { method: "POST", body: JSON.stringify({ confirmExternalProcessing }) },
+  );
+}
+
+export function getResearchPaperRevisions(
+  projectId: string,
+  experimentId: string,
+  draftId: string,
+): Promise<{ revisions: ResearchPaperRevision[] }> {
+  return requestJson(
+    `/api/projects/${encodeURIComponent(projectId)}/experiments/${encodeURIComponent(experimentId)}/papers/${encodeURIComponent(draftId)}/revisions`,
+  );
+}
+
+export function restoreResearchPaperRevision(
+  projectId: string,
+  experimentId: string,
+  draftId: string,
+  revisionNumber: number,
+  expectedRevision: number,
+): Promise<ResearchPaperDraft> {
+  return requestJson(
+    `/api/projects/${encodeURIComponent(projectId)}/experiments/${encodeURIComponent(experimentId)}/papers/${encodeURIComponent(draftId)}/revisions/${revisionNumber}/restore`,
+    { method: "POST", body: JSON.stringify({ expectedRevision }) },
+  );
+}
+
+export function researchPaperLatexUrl(
+  projectId: string,
+  experimentId: string,
+  draftId: string,
+): string {
+  return `/api/projects/${encodeURIComponent(projectId)}/experiments/${encodeURIComponent(experimentId)}/papers/${encodeURIComponent(draftId)}/latex`;
+}
+
+export function researchPaperDocxUrl(
+  projectId: string,
+  experimentId: string,
+  draftId: string,
+): string {
+  return `/api/projects/${encodeURIComponent(projectId)}/experiments/${encodeURIComponent(experimentId)}/papers/${encodeURIComponent(draftId)}/docx`;
 }

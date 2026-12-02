@@ -20,6 +20,7 @@ import {
 } from "./lib/api";
 import BiologyPopulationGrowth from "./BiologyPopulationGrowth";
 import SyntheticMeasurements from "./SyntheticMeasurements";
+import ResearchPapers from "./ResearchPapers";
 
 const UniverseSimulator = lazy(() => import("./UniverseSimulator"));
 const RoboticsLab = lazy(() => import("./RoboticsLab"));
@@ -522,6 +523,13 @@ export default function ResearchWorkspace({ profile, onLogout, onProfileChange }
               experimentId={selectedExperiment.id}
               experimentRevision={selectedExperiment.currentRevision}
               key={`${selectedExperiment.id}-synthetic-measurements`}
+              projectId={selectedProject.id}
+              readOnly={selectedProject.status === "ARCHIVED"}
+            />
+            <ResearchPapers
+              experimentId={selectedExperiment.id}
+              experimentRevision={selectedExperiment.currentRevision}
+              key={`${selectedExperiment.id}-research-papers`}
               projectId={selectedProject.id}
               readOnly={selectedProject.status === "ARCHIVED"}
             />
