@@ -82,7 +82,7 @@ public class ExperimentEvolutionService {
             Authentication authentication,
             UUID projectId,
             ExperimentEvolutionDtos.GenerateRequest request) {
-        projects.requireActive(authentication, projectId);
+        projects.requireEditor(authentication, projectId);
         if (!request.confirmExternalProcessing()) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN, "Confirm external processing before sending project history to Gemini.");
@@ -121,7 +121,7 @@ public class ExperimentEvolutionService {
                     provider.modelKey(),
                     suggestion.specification()));
         }
-        projects.requireActive(authentication, projectId);
+        projects.requireEditor(authentication, projectId);
         return new ExperimentEvolutionDtos.Recommendations(recommendations.saveAll(pending).stream()
                 .map(ExperimentEvolutionDtos.Recommendation::from)
                 .toList());
@@ -133,7 +133,7 @@ public class ExperimentEvolutionService {
             UUID projectId,
             UUID sourceExperimentId,
             ExperimentEvolutionDtos.BranchRequest request) {
-        projects.requireActive(authentication, projectId);
+        projects.requireEditor(authentication, projectId);
         ExperimentDtos.History sourceHistory =
                 experimentService.history(authentication, projectId, sourceExperimentId);
         ExperimentDtos.Revision sourceRevision = sourceHistory.revisions().stream()
@@ -154,7 +154,7 @@ public class ExperimentEvolutionService {
     @Transactional
     public ExperimentEvolutionDtos.Recommendation approve(
             Authentication authentication, UUID projectId, UUID recommendationId) {
-        projects.requireActive(authentication, projectId);
+        projects.requireEditor(authentication, projectId);
         ExperimentEvolutionRecommendation recommendation = findRecommendation(projectId, recommendationId);
         requirePending(recommendation);
         ExperimentDtos.Response source = experimentService.get(
@@ -180,7 +180,7 @@ public class ExperimentEvolutionService {
     @Transactional
     public ExperimentEvolutionDtos.Recommendation dismiss(
             Authentication authentication, UUID projectId, UUID recommendationId) {
-        projects.requireActive(authentication, projectId);
+        projects.requireEditor(authentication, projectId);
         ExperimentEvolutionRecommendation recommendation = findRecommendation(projectId, recommendationId);
         requirePending(recommendation);
         recommendation.dismiss();

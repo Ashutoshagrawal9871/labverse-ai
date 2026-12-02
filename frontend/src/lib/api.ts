@@ -19,6 +19,38 @@ export interface Project {
   title: string;
   description: string;
   status: ProjectStatus;
+  role: ProjectRole;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type ProjectRole = "OWNER" | "ADMIN" | "EDITOR" | "EXPERIMENT_RUNNER" | "REVIEWER" | "VIEWER";
+
+export interface ProjectMember {
+  userId: string;
+  email: string;
+  displayName: string;
+  role: ProjectRole;
+  joinedAt: string;
+}
+
+export interface CollaborationInvitation {
+  id: string;
+  projectId: string;
+  projectTitle: string;
+  inviteeEmail: string;
+  inviterName: string;
+  role: Exclude<ProjectRole, "OWNER">;
+  status: "PENDING" | "ACCEPTED" | "DECLINED" | "REVOKED";
+  createdAt: string;
+}
+
+export interface ProjectComment {
+  id: string;
+  projectId: string;
+  authorId: string;
+  authorName: string;
+  body: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -468,6 +500,7 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
     },
   });
   if (!response.ok) throw new Error(await errorMessage(response));
+  if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
 
@@ -488,6 +521,79 @@ export function updateProject(
 
 export function archiveProject(projectId: string): Promise<Project> {
   return requestJson(`/api/projects/${projectId}/archive`, { method: "POST" });
+}
+
+export function listProjectMembers(projectId: string): Promise<ProjectMember[]> {
+  return requestJson(`/api/projects/${projectId}/collaborators`);
+}
+
+export function listProjectInvitations(projectId: string): Promise<CollaborationInvitation[]> {
+  return requestJson(`/api/projects/${projectId}/collaboration/invitations`);
+}
+
+export function inviteCollaborator(
+  projectId: string,
+  input: { email: string; role: Exclude<ProjectRole, "OWNER"> },
+): Promise<CollaborationInvitation> {
+  return requestJson(`/api/projects/${projectId}/collaboration/invitations`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function revokeCollaborationInvitation(projectId: string, invitationId: string): Promise<void> {
+  return requestJson(`/api/projects/${projectId}/collaboration/invitations/${invitationId}`, {
+    method: "DELETE",
+  });
+}
+
+export function changeCollaboratorRole(
+  projectId: string,
+  userId: string,
+  role: Exclude<ProjectRole, "OWNER">,
+): Promise<void> {
+  return requestJson(`/api/projects/${projectId}/collaborators/${userId}`, {
+    method: "PATCH",
+    body: JSON.stringify({ role }),
+  });
+}
+
+export function removeCollaborator(projectId: string, userId: string): Promise<void> {
+  return requestJson(`/api/projects/${projectId}/collaborators/${userId}`, { method: "DELETE" });
+}
+
+export function listIncomingInvitations(): Promise<CollaborationInvitation[]> {
+  return requestJson("/api/collaboration/invitations");
+}
+
+export function acceptCollaborationInvitation(invitationId: string): Promise<CollaborationInvitation> {
+  return requestJson(`/api/collaboration/invitations/${invitationId}/accept`, { method: "POST" });
+}
+
+export function declineCollaborationInvitation(invitationId: string): Promise<void> {
+  return requestJson(`/api/collaboration/invitations/${invitationId}/decline`, { method: "POST" });
+}
+
+export function listProjectComments(projectId: string): Promise<ProjectComment[]> {
+  return requestJson(`/api/projects/${projectId}/comments`);
+}
+
+export function addProjectComment(projectId: string, body: string): Promise<ProjectComment> {
+  return requestJson(`/api/projects/${projectId}/comments`, {
+    method: "POST",
+    body: JSON.stringify({ body }),
+  });
+}
+
+export function editProjectComment(projectId: string, commentId: string, body: string): Promise<ProjectComment> {
+  return requestJson(`/api/projects/${projectId}/comments/${commentId}`, {
+    method: "PUT",
+    body: JSON.stringify({ body }),
+  });
+}
+
+export function deleteProjectComment(projectId: string, commentId: string): Promise<void> {
+  return requestJson(`/api/projects/${projectId}/comments/${commentId}`, { method: "DELETE" });
 }
 
 export function listExperiments(projectId: string): Promise<Experiment[]> {

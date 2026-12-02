@@ -9,4 +9,6 @@ public interface ResearchProjectRepository extends JpaRepository<ResearchProject
     List<ResearchProject> findAllByOwnerIdOrderByUpdatedAtDesc(UUID ownerId);
 
     Optional<ResearchProject> findByIdAndOwnerId(UUID id, UUID ownerId);
+
+    List<ResearchProject> findAllByIdInOrderByUpdatedAtDesc(List<UUID> ids);
 }

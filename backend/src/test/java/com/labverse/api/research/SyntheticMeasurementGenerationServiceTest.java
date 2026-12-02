@@ -60,7 +60,7 @@ class SyntheticMeasurementGenerationServiceTest {
 
     @Test
     void refusesToGenerateInsteadOfReturningFakeResultsWithoutAProvider() {
-        when(projects.requireActive(authentication, projectId)).thenReturn(mock(ResearchProject.class));
+        when(projects.requireRunner(authentication, projectId)).thenReturn(mock(ResearchProject.class));
         when(experiments.findByIdAndProjectId(experimentId, projectId)).thenReturn(Optional.of(experiment));
 
         ResponseStatusException exception = assertThrows(
@@ -93,7 +93,7 @@ class SyntheticMeasurementGenerationServiceTest {
                 true,
                 MeasurementGenerationDtos.SYNTHETIC_DATA_WARNING,
                 Instant.now());
-        when(projects.requireActive(authentication, projectId)).thenReturn(project);
+        when(projects.requireRunner(authentication, projectId)).thenReturn(project);
         when(experiments.findByIdAndProjectId(experimentId, projectId)).thenReturn(Optional.of(experiment));
         when(experiment.getId()).thenReturn(experimentId);
         when(experiment.getTitle()).thenReturn("Temperature response");
@@ -132,7 +132,7 @@ class SyntheticMeasurementGenerationServiceTest {
     @Test
     void requiresConsentBeforeSendingExperimentDetailsToAnExternalProvider() {
         SyntheticMeasurementProvider provider = mock(SyntheticMeasurementProvider.class);
-        when(projects.requireActive(authentication, projectId)).thenReturn(mock(ResearchProject.class));
+        when(projects.requireRunner(authentication, projectId)).thenReturn(mock(ResearchProject.class));
         when(experiments.findByIdAndProjectId(experimentId, projectId)).thenReturn(Optional.of(experiment));
         when(experiment.getSpecification()).thenReturn(specification);
         when(provider.isConfigured()).thenReturn(true);
@@ -150,7 +150,7 @@ class SyntheticMeasurementGenerationServiceTest {
     @Test
     void rejectsMalformedProviderOutputWithoutPersistingIt() {
         SyntheticMeasurementProvider provider = mock(SyntheticMeasurementProvider.class);
-        when(projects.requireActive(authentication, projectId)).thenReturn(mock(ResearchProject.class));
+        when(projects.requireRunner(authentication, projectId)).thenReturn(mock(ResearchProject.class));
         when(experiments.findByIdAndProjectId(experimentId, projectId)).thenReturn(Optional.of(experiment));
         when(experiment.getTitle()).thenReturn("Temperature response");
         when(experiment.getCurrentRevision()).thenReturn(7);

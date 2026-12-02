@@ -21,6 +21,7 @@ import RobotArmPreview from "./RobotArmPreview";
 type Props = {
   projectId: string;
   readOnly: boolean;
+  canEdit?: boolean;
 };
 
 type NumericParameter = Exclude<keyof RobotArmDesignParameters, "linkMaterial">;
@@ -145,7 +146,7 @@ function writeExportFile(draft: RobotDesignSaveRequest) {
   URL.revokeObjectURL(url);
 }
 
-export default function RoboticsLab({ projectId, readOnly }: Props) {
+export default function RoboticsLab({ projectId, readOnly, canEdit = !readOnly }: Props) {
   const [designs, setDesigns] = useState<RobotDesignSummary[]>([]);
   const [designId, setDesignId] = useState<string | null>(null);
   const [revision, setRevision] = useState<RobotDesignRevision | null>(null);
@@ -273,7 +274,7 @@ export default function RoboticsLab({ projectId, readOnly }: Props) {
 
   async function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (readOnly) return;
+    if (!canEdit) return;
     setSaving(true);
     setError("");
     setNotice("");
@@ -411,7 +412,7 @@ export default function RoboticsLab({ projectId, readOnly }: Props) {
   }
 
   async function handleRestoreRevision() {
-    if (!designId || !revision || readOnly) return;
+    if (!designId || !revision || !canEdit) return;
     setSaving(true);
     setError("");
     try {
@@ -456,14 +457,16 @@ export default function RoboticsLab({ projectId, readOnly }: Props) {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <label className="cursor-pointer rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-paper">
-            Import design JSON
-            <input accept=".json,application/json" className="sr-only" onChange={handleImport} type="file" />
-          </label>
+          {canEdit && (
+            <label className="cursor-pointer rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-paper">
+              Import design JSON
+              <input accept=".json,application/json" className="sr-only" onChange={handleImport} type="file" />
+            </label>
+          )}
           <button className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-paper" onClick={handleExport} type="button">
             Export JSON
           </button>
-          {!readOnly && (
+          {canEdit && (
             <button className="button-primary" onClick={startNewDesign} type="button">New design</button>
           )}
         </div>
@@ -471,7 +474,7 @@ export default function RoboticsLab({ projectId, readOnly }: Props) {
 
       {readOnly && (
         <p className="mt-5 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          This project is archived. Design revisions and simulations are available read-only.
+          Your project access is read-only. Saved designs and simulations remain available.
         </p>
       )}
       {error && <p className="mt-5 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{error}</p>}
@@ -533,7 +536,7 @@ export default function RoboticsLab({ projectId, readOnly }: Props) {
                   Design title
                   <input
                     className="field-input"
-                    disabled={readOnly}
+                    disabled={!canEdit}
                     maxLength={120}
                     onChange={(event) => updateDraft({ title: event.target.value })}
                     required
@@ -544,7 +547,7 @@ export default function RoboticsLab({ projectId, readOnly }: Props) {
                   Natural-language specification
                   <textarea
                     className="field-input min-h-24 resize-y"
-                    disabled={readOnly}
+                    disabled={!canEdit}
                     maxLength={4_000}
                     onChange={(event) => updateDraft({ naturalLanguageSpecification: event.target.value })}
                     placeholder="Describe the intended task, workspace, payload, materials, and constraints."
@@ -560,7 +563,7 @@ export default function RoboticsLab({ projectId, readOnly }: Props) {
                         {field.label} <span className="font-normal text-slate-400">({field.unit})</span>
                         <input
                           className="field-input"
-                          disabled={readOnly}
+                          disabled={!canEdit}
                           max={numericBounds[field.key][1]}
                           min={numericBounds[field.key][0]}
                           onChange={(event) => updateParameter(field.key, event.target.value)}
@@ -575,7 +578,7 @@ export default function RoboticsLab({ projectId, readOnly }: Props) {
                       Link material
                       <input
                         className="field-input"
-                        disabled={readOnly}
+                        disabled={!canEdit}
                         maxLength={64}
                         onChange={(event) => updateDraft({
                           parameters: { ...draft.parameters, linkMaterial: event.target.value },
@@ -591,7 +594,7 @@ export default function RoboticsLab({ projectId, readOnly }: Props) {
                     Open-source repository URL (optional)
                     <input
                       className="field-input"
-                      disabled={readOnly}
+                      disabled={!canEdit}
                       onChange={(event) => updateDraft({ sourceRepositoryUrl: event.target.value || null })}
                       placeholder="https://github.com/owner/project"
                       type="url"
@@ -602,7 +605,7 @@ export default function RoboticsLab({ projectId, readOnly }: Props) {
                     License / attribution
                     <input
                       className="field-input"
-                      disabled={readOnly}
+                      disabled={!canEdit}
                       maxLength={80}
                       onChange={(event) => updateDraft({ sourceLicense: event.target.value || null })}
                       placeholder="Required when a repository URL is provided"
@@ -611,7 +614,7 @@ export default function RoboticsLab({ projectId, readOnly }: Props) {
                   </label>
                 </div>
                 <div className="flex flex-wrap gap-3">
-                  {!readOnly && (
+                  {canEdit && (
                     <button className="button-primary" disabled={saving || (!isNew && !dirty)} type="submit">
                       {saving ? "Saving…" : isNew ? "Save design" : "Save as new revision"}
                     </button>
@@ -621,7 +624,7 @@ export default function RoboticsLab({ projectId, readOnly }: Props) {
                       Assessment and history belong to the selected saved revision. Saving edits creates a new revision.
                     </span>
                   )}
-                  {revision && !readOnly && history.length > 0 && revision.revisionNumber !== history[0].revisionNumber && (
+                  {revision && canEdit && history.length > 0 && revision.revisionNumber !== history[0].revisionNumber && (
                     <button
                       className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-paper"
                       disabled={saving}

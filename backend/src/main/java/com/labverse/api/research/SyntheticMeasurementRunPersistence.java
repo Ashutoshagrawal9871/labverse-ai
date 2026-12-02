@@ -33,7 +33,7 @@ public class SyntheticMeasurementRunPersistence {
             String adapterVersion,
             MeasurementGenerationDtos.RunRequest request,
             SyntheticMeasurementProvider.GeneratedDataset results) {
-        ResearchProject project = projects.requireActive(authentication, projectId);
+        ResearchProject project = projects.requireRunner(authentication, projectId);
         experiments.findByIdAndProjectId(experimentId, projectId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Experiment not found."));
 

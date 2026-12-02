@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.Duration;
 import java.util.List;
 import java.util.regex.Pattern;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -46,6 +47,7 @@ public class GeminiResearchPaperProvider implements ResearchPaperGenerationProvi
     private final RestClient restClient;
     private final ObjectMapper objectMapper;
 
+    @Autowired
     public GeminiResearchPaperProvider(
             @Value("${GEMINI_API_KEY:}") String apiKey,
             @Value("${gemini.api.model:gemini-3.8-flash}") String model,

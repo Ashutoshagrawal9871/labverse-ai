@@ -36,7 +36,7 @@ public class ExperimentService {
             Authentication authentication,
             UUID projectId,
             ExperimentDtos.Create request) {
-        ResearchProject project = projectService.requireActive(authentication, projectId);
+        ResearchProject project = projectService.requireEditor(authentication, projectId);
         Experiment experiment = experiments.save(new Experiment(
                 projectId,
                 request.title().trim(),
@@ -65,7 +65,7 @@ public class ExperimentService {
             UUID projectId,
             UUID experimentId,
             ExperimentDtos.Update request) {
-        ResearchProject project = projectService.requireActive(authentication, projectId);
+        ResearchProject project = projectService.requireEditor(authentication, projectId);
         Experiment experiment = requireExperiment(projectId, experimentId);
         experiment.update(request.title().trim(), request.specification());
         Experiment saved = experiments.save(experiment);
@@ -95,7 +95,7 @@ public class ExperimentService {
             UUID projectId,
             UUID experimentId,
             int revisionNumber) {
-        ResearchProject project = projectService.requireActive(authentication, projectId);
+        ResearchProject project = projectService.requireEditor(authentication, projectId);
         Experiment experiment = requireExperiment(projectId, experimentId);
         ExperimentRevision selected = revisions
                 .findByExperimentIdAndRevisionNumber(experiment.getId(), revisionNumber)

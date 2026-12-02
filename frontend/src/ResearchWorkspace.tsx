@@ -21,6 +21,7 @@ import {
 import BiologyPopulationGrowth from "./BiologyPopulationGrowth";
 import SyntheticMeasurements from "./SyntheticMeasurements";
 import ResearchPapers from "./ResearchPapers";
+import { CollaborationInbox, ProjectCollaborationPanel } from "./CollaborationPanel";
 
 const UniverseSimulator = lazy(() => import("./UniverseSimulator"));
 const RoboticsLab = lazy(() => import("./RoboticsLab"));
@@ -73,6 +74,7 @@ export default function ResearchWorkspace({ profile, onLogout, onProfileChange }
   const [creatingProject, setCreatingProject] = useState(false);
   const [creatingExperiment, setCreatingExperiment] = useState(false);
   const [accountSettings, setAccountSettings] = useState(false);
+  const [showCollaboration, setShowCollaboration] = useState(false);
   const [showRoboticsLab, setShowRoboticsLab] = useState(false);
   const [showEvolutionPanel, setShowEvolutionPanel] = useState(false);
   const [projectTitle, setProjectTitle] = useState("");
@@ -81,6 +83,12 @@ export default function ResearchWorkspace({ profile, onLogout, onProfileChange }
   const [specification, setSpecification] = useState<ExperimentSpecification>(emptySpecification);
   const [profileName, setProfileName] = useState(profile.displayName);
   const [profileBio, setProfileBio] = useState(profile.bio);
+  const canEditProject = selectedProject !== null
+    && ["OWNER", "ADMIN", "EDITOR"].includes(selectedProject.role);
+  const canRunExperiments = selectedProject !== null
+    && ["OWNER", "ADMIN", "EDITOR", "EXPERIMENT_RUNNER"].includes(selectedProject.role);
+  const canManageProject = selectedProject !== null
+    && ["OWNER", "ADMIN"].includes(selectedProject.role);
 
   async function refreshRevisions(projectId: string, experimentId: string) {
     const result = await listExperimentRevisions(projectId, experimentId);
@@ -320,6 +328,16 @@ export default function ResearchWorkspace({ profile, onLogout, onProfileChange }
 
   return (
     <main className="min-h-screen bg-paper">
+      {showCollaboration && selectedProject && (
+        <ProjectCollaborationPanel
+          archived={selectedProject.status === "ARCHIVED"}
+          currentUserEmail={profile.email}
+          onClose={() => setShowCollaboration(false)}
+          projectId={selectedProject.id}
+          projectTitle={selectedProject.title}
+          role={selectedProject.role}
+        />
+      )}
       {selectedProject && !accountSettings && !showRoboticsLab && (
         <button
           type="button"
@@ -341,7 +359,7 @@ export default function ResearchWorkspace({ profile, onLogout, onProfileChange }
               <ExperimentEvolution
                 projectId={selectedProject.id}
                 projectTitle={selectedProject.title}
-                readOnly={selectedProject.status === "ARCHIVED"}
+                readOnly={selectedProject.status === "ARCHIVED" || !canEditProject}
                 onClose={() => setShowEvolutionPanel(false)}
                 onExperimentsChanged={(createdExperimentId, created) => {
                   if (created) {
@@ -473,19 +491,19 @@ export default function ResearchWorkspace({ profile, onLogout, onProfileChange }
                     <input
                       className="field-input"
                       defaultValue={selectedExperiment.title}
-                      disabled={selectedProject.status === "ARCHIVED"}
+                      disabled={!canEditProject}
                       maxLength={120}
                       name="experimentTitle"
                       required
                     />
                   </label>
                   <SpecificationFields
-                    disabled={selectedProject.status === "ARCHIVED"}
+                    disabled={!canEditProject}
                     onChange={setSpecification}
                     onUpdateVariable={updateVariable}
                     specification={specification}
                   />
-                  {selectedProject.status === "ACTIVE" && (
+                  {selectedProject.status === "ACTIVE" && canEditProject && (
                     <button className="button-primary" disabled={busy} type="submit">
                       {busy ? "Saving…" : "Save new revision"}
                     </button>
@@ -505,7 +523,7 @@ export default function ResearchWorkspace({ profile, onLogout, onProfileChange }
                 experimentRevision={selectedExperiment.currentRevision}
                 key={selectedExperiment.id}
                 projectId={selectedProject.id}
-                readOnly={selectedProject.status === "ARCHIVED"}
+                readOnly={selectedProject.status === "ARCHIVED" || !canRunExperiments}
               />
             )}
             {selectedExperiment.specification.domain === "PHYSICS" && (
@@ -515,7 +533,7 @@ export default function ResearchWorkspace({ profile, onLogout, onProfileChange }
                   experimentRevision={selectedExperiment.currentRevision}
                   key={selectedExperiment.id}
                   projectId={selectedProject.id}
-                  readOnly={selectedProject.status === "ARCHIVED"}
+                  readOnly={selectedProject.status === "ARCHIVED" || !canRunExperiments}
                 />
               </Suspense>
             )}
@@ -524,14 +542,14 @@ export default function ResearchWorkspace({ profile, onLogout, onProfileChange }
               experimentRevision={selectedExperiment.currentRevision}
               key={`${selectedExperiment.id}-synthetic-measurements`}
               projectId={selectedProject.id}
-              readOnly={selectedProject.status === "ARCHIVED"}
+              readOnly={selectedProject.status === "ARCHIVED" || !canRunExperiments}
             />
             <ResearchPapers
               experimentId={selectedExperiment.id}
               experimentRevision={selectedExperiment.currentRevision}
               key={`${selectedExperiment.id}-research-papers`}
               projectId={selectedProject.id}
-              readOnly={selectedProject.status === "ARCHIVED"}
+              readOnly={selectedProject.status === "ARCHIVED" || !canEditProject}
             />
           </div>
         ) : selectedProject ? (
@@ -556,7 +574,7 @@ export default function ResearchWorkspace({ profile, onLogout, onProfileChange }
                       </p>
                       <h1 className="mt-3 text-3xl font-semibold tracking-tight text-ink">{selectedProject.title}</h1>
                     </div>
-                    {selectedProject.status === "ACTIVE" && (
+                    {(selectedProject.status === "ACTIVE" && canManageProject) && (
                       <button
                         className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-paper"
                         disabled={busy}
@@ -565,8 +583,15 @@ export default function ResearchWorkspace({ profile, onLogout, onProfileChange }
                         Archive
                       </button>
                     )}
+                    <button
+                      className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-paper"
+                      onClick={() => setShowCollaboration(true)}
+                      type="button"
+                    >
+                      Collaboration · {selectedProject.role.toLowerCase().replace(/_/g, " ")}
+                    </button>
                   </div>
-                  {selectedProject.status === "ACTIVE" ? (
+                  {selectedProject.status === "ACTIVE" && canEditProject ? (
                     <form className="mt-6 grid gap-4 md:grid-cols-[1fr_1.5fr_auto]" onSubmit={handleSaveProject}>
                       <label className="field-label">
                         Project title
@@ -610,7 +635,7 @@ export default function ResearchWorkspace({ profile, onLogout, onProfileChange }
                       >
                         {showRoboticsLab ? "Close Robotics Lab" : "Robotics Lab"}
                       </button>
-                      {selectedProject.status === "ACTIVE" && (
+                      {selectedProject.status === "ACTIVE" && canEditProject && (
                         <button
                           className="button-primary"
                           onClick={() => {
@@ -628,7 +653,7 @@ export default function ResearchWorkspace({ profile, onLogout, onProfileChange }
                   </div>
                 </div>
 
-                {creatingExperiment && selectedProject.status === "ACTIVE" && (
+                {creatingExperiment && selectedProject.status === "ACTIVE" && canEditProject && (
                   <form className="mt-6 rounded-3xl border border-[#e2e8e1] bg-white p-7 shadow-card sm:p-9" onSubmit={handleCreateExperiment}>
                     <div className="flex items-start justify-between gap-4">
                       <div>
@@ -715,13 +740,23 @@ export default function ResearchWorkspace({ profile, onLogout, onProfileChange }
                 <RoboticsLab
                   key={selectedProject.id}
                   projectId={selectedProject.id}
-                  readOnly={selectedProject.status === "ARCHIVED"}
+                  readOnly={selectedProject.status === "ARCHIVED" || !canRunExperiments}
+                  canEdit={canEditProject}
                 />
               </Suspense>
             )}
           </div>
         ) : (
           <div>
+            <CollaborationInbox
+              onAccepted={() => {
+                listProjects()
+                  .then(setProjects)
+                  .catch((reason: unknown) => setError(
+                    reason instanceof Error ? reason.message : "Invitation accepted, but projects couldn't be refreshed.",
+                  ));
+              }}
+            />
             <div className="flex flex-wrap items-end justify-between gap-5">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-moss">Research workspace</p>

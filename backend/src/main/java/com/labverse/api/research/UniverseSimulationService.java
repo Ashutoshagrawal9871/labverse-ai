@@ -36,7 +36,7 @@ public class UniverseSimulationService {
             UUID projectId,
             UUID experimentId,
             UniverseRunDtos.RunRequest request) {
-        ResearchProject project = projectService.requireActive(authentication, projectId);
+        ResearchProject project = projectService.requireRunner(authentication, projectId);
         Experiment experiment = requireExperiment(projectId, experimentId);
         requirePhysicsExperiment(experiment);
         validate(request);

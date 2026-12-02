@@ -36,7 +36,7 @@ public class PopulationGrowthService {
             UUID projectId,
             UUID experimentId,
             PopulationGrowthDtos.RunRequest request) {
-        ResearchProject project = projectService.requireActive(authentication, projectId);
+        ResearchProject project = projectService.requireRunner(authentication, projectId);
         Experiment experiment = requireExperiment(projectId, experimentId);
         requireBiologyExperiment(experiment);
         validate(request);

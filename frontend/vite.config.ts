@@ -13,6 +13,7 @@ export default defineConfig(({ mode }) => {
         "/api": apiTarget,
         "/oauth2": apiTarget,
         "/login": apiTarget,
+        "/ws": { target: apiTarget, ws: true },
       },
     },
     test: {

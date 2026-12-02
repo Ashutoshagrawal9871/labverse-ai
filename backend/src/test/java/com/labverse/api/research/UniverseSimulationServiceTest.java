@@ -35,7 +35,7 @@ class UniverseSimulationServiceTest {
     @Test
     void completedRunsAreSavedWithTheirExperimentRevision() {
         ResearchProject project = mock(ResearchProject.class);
-        when(projects.requireActive(authentication, projectId)).thenReturn(project);
+        when(projects.requireRunner(authentication, projectId)).thenReturn(project);
         when(experiments.findByIdAndProjectId(experimentId, projectId)).thenReturn(Optional.of(experiment));
         when(experiment.getId()).thenReturn(experimentId);
         when(experiment.getCurrentRevision()).thenReturn(3);
@@ -65,7 +65,7 @@ class UniverseSimulationServiceTest {
 
     @Test
     void nonPhysicsExperimentsCannotStartUniverseRuns() {
-        when(projects.requireActive(authentication, projectId)).thenReturn(mock(ResearchProject.class));
+        when(projects.requireRunner(authentication, projectId)).thenReturn(mock(ResearchProject.class));
         when(experiments.findByIdAndProjectId(experimentId, projectId)).thenReturn(Optional.of(experiment));
         when(experiment.getSpecification()).thenReturn(new ExperimentSpecification(
                 ResearchDomain.BIOLOGY, "A population growth question", "", "", List.of()));
@@ -89,7 +89,7 @@ class UniverseSimulationServiceTest {
 
     @Test
     void invalidPhysicalParametersAreRejectedBeforeSaving() {
-        when(projects.requireActive(authentication, projectId)).thenReturn(mock(ResearchProject.class));
+        when(projects.requireRunner(authentication, projectId)).thenReturn(mock(ResearchProject.class));
         when(experiments.findByIdAndProjectId(experimentId, projectId)).thenReturn(Optional.of(experiment));
         when(experiment.getSpecification()).thenReturn(new ExperimentSpecification(
                 ResearchDomain.PHYSICS, "A gravity question", "", "", List.of()));
